@@ -12,8 +12,9 @@ class TopProductosTest {
 
     private final CalculadoraReporteVentas calculadora = new CalculadoraReporteVentas();
 
+    // HU-A4-CP8
     @Test
-    void cp8ExistenExactamenteCincoProductosVendidos() {
+    void existenExactamenteCincoProductosVendidos() {
         // Arrange
         List<VentaRegistrada> ventas = ventasDelPeriodo(1);
 
@@ -30,8 +31,9 @@ class TopProductosTest {
         ), resultado);
     }
 
+    // HU-A4-CP9
     @Test
-    void cp9ProductosEmpatadosEnUnidadesVendidas() {
+    void ordenaProductosEmpatadosPorNombre() {
         // Arrange
         List<VentaRegistrada> ventas = ventasDelPeriodo(1);
 
@@ -45,8 +47,9 @@ class TopProductosTest {
         ), resultado);
     }
 
+    // HU-A4-CP10
     @Test
-    void cp10ExistenMenosDeCincoProductosVendidos() {
+    void existenMenosDeCincoProductosVendidos() {
         // Arrange
         List<VentaRegistrada> ventas = ventasDelPeriodo(1);
 
@@ -60,8 +63,9 @@ class TopProductosTest {
         ), resultado);
     }
 
+    // HU-A4-CP11
     @Test
-    void cp11ExistenMasDeCincoProductosVendidos() {
+    void existenMasDeCincoProductosVendidos() {
         // Arrange
         List<VentaRegistrada> ventas = ventasDelPeriodo(1);
 
@@ -78,15 +82,16 @@ class TopProductosTest {
         ), resultado);
     }
 
+    // HU-A4-CP13
     @Test
-    void cp13EmpateEnElQuintoPuesto() {
-        // Arrange: Galleta ahora tiene dos unidades y empata con Pan integral.
+    void desempataAntesDeLimitarAlQuintoPuesto() {
+        // Arrange: variante independiente con dos unidades de Galleta.
         List<VentaRegistrada> ventas = ventasDelPeriodo(2);
 
         // Act
         var resultado = calculadora.obtenerTop5(ventas, fecha(1), fecha(10));
 
-        // Assert: Galleta debe entrar antes de Pan integral por nombre.
+        // Assert
         assertEquals(List.of(
                 new ProductoVendido("CAF-01", "Café molido", 7),
                 new ProductoVendido("CAF-02", "Café frío", 5),
@@ -96,20 +101,18 @@ class TopProductosTest {
         ), resultado);
     }
 
+    // Datos de referencia del documento de contexto compartido, página 7.
     private List<VentaRegistrada> ventasDelPeriodo(int unidadesGalleta) {
         return List.of(
-                new VentaRegistrada(1, LocalDate.of(2026, 11, 30),
-                        "CAF-01", "Café molido", 20, new BigDecimal("40.00")),
-                venta(2, 1, "CAF-01", "Café molido", 3, "6.00"),
-                venta(3, 3, "CAF-02", "Café frío", 3, "9.00"),
-                venta(4, 4, "CAF-01", "Café molido", 4, "8.00"),
-                venta(5, 5, "TE-01", "Té verde", 5, "5.00"),
-                venta(6, 6, "CHO-01", "Chocolate", 3, "12.00"),
-                venta(7, 7, "PAN-01", "Pan integral", 2, "2.00"),
-                venta(8, 8, "GAL-01", "Galleta", unidadesGalleta,
+                venta(1, 1, "CAF-01", "Café molido", 3, "6.00"),
+                venta(2, 3, "CAF-02", "Café frío", 3, "9.00"),
+                venta(3, 4, "CAF-01", "Café molido", 4, "8.00"),
+                venta(4, 5, "TE-01", "Té verde", 5, "5.00"),
+                venta(5, 6, "PAN-01", "Pan integral", 2, "1.60"),
+                venta(6, 7, "CHO-01", "Chocolate", 3, "7.50"),
+                venta(7, 8, "GAL-01", "Galleta", unidadesGalleta,
                         unidadesGalleta == 1 ? "0.50" : "1.00"),
-                venta(9, 10, "CAF-02", "Café frío", 2, "6.00"),
-                venta(10, 13, "TE-01", "Té verde", 20, "20.00")
+                venta(8, 10, "CAF-02", "Café frío", 2, "6.00")
         );
     }
 
