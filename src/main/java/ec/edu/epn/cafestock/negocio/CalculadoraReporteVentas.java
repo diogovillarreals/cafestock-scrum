@@ -1,4 +1,3 @@
-
 package ec.edu.epn.cafestock.negocio;
 
 import ec.edu.epn.cafestock.modelo.ProductoVendido;
@@ -16,46 +15,44 @@ public class CalculadoraReporteVentas {
             LocalDate inicio,
             LocalDate fin) {
 
-        // Almacenar los productos y sus unidades vendidas.
         Map<String, ProductoVendido> productos = new HashMap<>();
 
-        // Recorrer las ventas registradas.
         for (VentaRegistrada venta : ventas) {
-
-            // Comprobar que la venta esté dentro del rango de fechas.
-            if (!venta.fechaVenta().isBefore(inicio)
-                    && !venta.fechaVenta().isAfter(fin)) {
-
-                String codigo = venta.codigoProducto();
-
-                ProductoVendido productoActual = productos.get(codigo);
-
-                int unidades = venta.cantidad();
-
-                // Acumular las unidades si el producto ya existe.
-                if (productoActual != null) {
-                    unidades += productoActual.unidadesVendidas();
-                }
-
-                // Guardar el producto actualizado.
-                productos.put(codigo,
-                        new ProductoVendido(
-                                codigo,
-                                venta.nombreProducto(),
-                                unidades
-                        ));
+            if (estaDentroDelRango(venta.fechaVenta(), inicio, fin)) {
+                acumularUnidades(productos, venta);
             }
         }
 
-        // Ordenar por unidades descendentes y nombre ascendente.
         return productos.values().stream()
-                .sorted(
-                        Comparator.comparingInt(
-                                ProductoVendido::unidadesVendidas
-                        ).reversed()
-                        .thenComparing(ProductoVendido::nombreProducto)
-                )
+                .sorted(Comparator.comparingInt(ProductoVendido::unidadesVendidas)
+                        .reversed()
+                        .thenComparing(ProductoVendido::nombreProducto))
                 .limit(5)
                 .toList();
+    }
+
+    private boolean estaDentroDelRango(
+            LocalDate fechaVenta,
+            LocalDate inicio,
+            LocalDate fin) {
+
+        return !fechaVenta.isBefore(inicio)
+                && !fechaVenta.isAfter(fin);
+    }
+
+    private void acumularUnidades(
+            Map<String, ProductoVendido> productos,
+            VentaRegistrada venta) {
+
+        String codigo = venta.codigoProducto();
+        ProductoVendido productoActual = productos.get(codigo);
+        int unidades = venta.cantidad();
+
+        if (productoActual != null) {
+            unidades += productoActual.unidadesVendidas();
+        }
+
+        productos.put(codigo,
+                new ProductoVendido(codigo, venta.nombreProducto(), unidades));
     }
 }
