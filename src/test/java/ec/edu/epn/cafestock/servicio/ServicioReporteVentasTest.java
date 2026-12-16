@@ -19,7 +19,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * @author Dell G15
  */
 class ServicioReporteVentasTest {
-
+    private static final int DIA_INICIO_SIN_VENTAS = 11;
+    private static final int DIA_FIN_SIN_VENTAS = 12;
+    private static final String MENSAJE_SIN_VENTAS = "No hay ventas en ese período";
+    
     private final ServicioReporteVentas servicio =
             new ServicioReporteVentas();
 
@@ -42,7 +45,7 @@ class ServicioReporteVentasTest {
 
         assertEquals(
                 new BigDecimal("0.00"),
-                resultado == null ? null : resultado.totalVentas()
+                resultado != null ? resultado.totalVentas() : null
         );
     }
 
@@ -53,7 +56,7 @@ class ServicioReporteVentasTest {
 
         assertEquals(
                 List.of(),
-                resultado == null ? null : resultado.productosMasVendidos()
+                resultado != null ? resultado.productosMasVendidos() : null
         );
     }
 
@@ -63,15 +66,15 @@ class ServicioReporteVentasTest {
         ReporteVentas resultado = consultarPeriodoSinVentas();
 
         assertEquals(
-                "No hay ventas en ese período",
-                resultado == null ? null : resultado.mensaje()
+                MENSAJE_SIN_VENTAS,
+                resultado != null ? resultado.mensaje() : null
         );
     }
 
     private ReporteVentas consultarPeriodoSinVentas() {
         return servicio.generarReporte(
-                fecha(11),
-                fecha(12),
+                fecha(DIA_INICIO_SIN_VENTAS),
+                fecha(DIA_FIN_SIN_VENTAS),
                 VENTAS
         );
     }

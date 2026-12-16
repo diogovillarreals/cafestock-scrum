@@ -11,22 +11,27 @@ import java.util.List;
 
 public class ServicioReporteVentas {
 
+    private static final String MENSAJE_SIN_VENTAS = "No hay ventas en ese período";
+    private static final String MENSAJE_CON_VENTAS = "";
+    
     public ReporteVentas generarReporte(
             LocalDate fechaInicial,
             LocalDate fechaFinal,
             List<VentaRegistrada> ventas) {
-
+        
+        List<VentaRegistrada> ventasSeguras = (ventas == null) ? List.of() : ventas;
+        
         BigDecimal totalVentas = CalculadoraVentas.calcularTotalVentas(
-                fechaInicial, fechaFinal, ventas);
+                fechaInicial, fechaFinal, ventasSeguras);
 
         CalculadoraReporteVentas calculadora = new CalculadoraReporteVentas();
 
         List<ProductoVendido> productosMasVendidos = calculadora.obtenerTop5(
-                ventas, fechaInicial, fechaFinal);
+                ventasSeguras, fechaInicial, fechaFinal);
 
         String mensaje = productosMasVendidos.isEmpty()
-                ? "No hay ventas en ese período"
-                : "";
+                ? MENSAJE_SIN_VENTAS
+                : MENSAJE_CON_VENTAS;
 
         return new ReporteVentas(totalVentas, productosMasVendidos, mensaje);
     }
