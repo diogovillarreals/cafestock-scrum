@@ -205,7 +205,7 @@
                     <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
                       <Color blue="10" green="17" red="23" type="rgb"/>
                     </Property>
-                    <Property name="text" type="java.lang.String" value="Registrar Venta"/>
+                    <Property name="text" type="java.lang.String" value="Registrar venta"/>
                   </Properties>
                 </Component>
                 <Component class="javax.swing.JLabel" name="lblSubtitulo">
@@ -238,7 +238,7 @@
                     <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
                       <Color blue="1c" green="35" red="54" type="rgb"/>
                     </Property>
-                    <Property name="text" type="java.lang.String" value="Fecha de Venta (dd/MM/yyyy)"/>
+                    <Property name="text" type="java.lang.String" value="Fecha de venta (dd/MM/yyyy)"/>
                   </Properties>
                 </Component>
                 <Component class="javax.swing.JTextField" name="txtCantidad">

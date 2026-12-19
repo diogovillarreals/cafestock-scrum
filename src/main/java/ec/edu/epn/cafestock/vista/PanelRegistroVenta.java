@@ -345,7 +345,7 @@ public class PanelRegistroVenta extends javax.swing.JPanel {
 
         lblTitulo.setFont(new java.awt.Font("SansSerif", 1, 24)); // NOI18N
         lblTitulo.setForeground(new java.awt.Color(35, 23, 16));
-        lblTitulo.setText("Registrar Venta");
+        lblTitulo.setText("Registrar venta");
 
         lblSubtitulo.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
         lblSubtitulo.setForeground(new java.awt.Color(153, 153, 153));
@@ -357,7 +357,7 @@ public class PanelRegistroVenta extends javax.swing.JPanel {
 
         lblFechaVenta.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
         lblFechaVenta.setForeground(new java.awt.Color(84, 53, 28));
-        lblFechaVenta.setText("Fecha de Venta (dd/MM/yyyy)");
+        lblFechaVenta.setText("Fecha de venta (dd/MM/yyyy)");
 
         txtCantidad.addActionListener(this::txtCantidadActionPerformed);
 

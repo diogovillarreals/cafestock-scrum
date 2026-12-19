@@ -2,13 +2,14 @@ package ec.edu.epn.cafestock.vista;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Insets;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
-import java.awt.CardLayout;
-import java.awt.FlowLayout;
-import javax.swing.JButton;
+import javax.swing.JTabbedPane;
+import javax.swing.plaf.basic.BasicTabbedPaneUI;
 
 public class VentanaPrincipal extends JFrame {
 
@@ -24,62 +25,41 @@ public class VentanaPrincipal extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
 
-        // Crear botones para seleccionar los formularios
-        JButton btnRegistrarProducto = new JButton("Registrar producto");
-        JButton btnRegistrarVenta = new JButton("Registrar venta");
+        JTabbedPane pestanas = new JTabbedPane();
+        pestanas.setBackground(crema);
+        pestanas.setForeground(new Color(54, 35, 28));
+        pestanas.setFont(pestanas.getFont().deriveFont(14f));
+        pestanas.setUI(new BasicTabbedPaneUI() {
+            @Override
+            protected Insets getTabInsets(int ubicacion, int indice) {
+                return new Insets(7, 16, 7, 16);
+            }
 
-        // Panel que contiene los dos botones
-        JPanel panelBotones = new JPanel(
-                new FlowLayout(FlowLayout.LEFT)
-        );
-
-        panelBotones.add(btnRegistrarProducto);
-        panelBotones.add(btnRegistrarVenta);
-
-        // Contenedor para alternar entre formularios
-        CardLayout cardLayout = new CardLayout();
-        JPanel panelFormularios = new JPanel(cardLayout);
-
-        // Contenedor del formulario de productos
-        JPanel contenedorProducto = new JPanel(new BorderLayout());
-        contenedorProducto.setBackground(crema);
-        contenedorProducto.add(panelRegistro, BorderLayout.NORTH);
-
-        // Contenedor del formulario de ventas
-        JPanel contenedorVenta = new JPanel(new BorderLayout());
-        contenedorVenta.setBackground(crema);
-        contenedorVenta.add(panelRegistroVenta, BorderLayout.NORTH);
-
-        // Agregar los contenedores al CardLayout
-        panelFormularios.add(contenedorProducto, "PRODUCTO");
-        panelFormularios.add(contenedorVenta, "VENTA");
-        // Acciones de los botones
-        btnRegistrarProducto.addActionListener(e -> {
-            cardLayout.show(panelFormularios, "PRODUCTO");
+            @Override
+            protected void paintTabBackground(Graphics g, int ubicacion, int indice,
+                    int x, int y, int ancho, int alto, boolean activa) {
+                g.setColor(activa ? crema : new Color(235, 231, 228));
+                g.fillRect(x, y, ancho, alto);
+                if (activa) {
+                    g.setColor(new Color(145, 79, 29));
+                    g.fillRect(x + 1, y + 1, ancho - 2, 3);
+                }
+            }
         });
 
-        btnRegistrarVenta.addActionListener(e -> {
-            cardLayout.show(panelFormularios, "VENTA");
-            panelRegistroVenta.refrescarProductos();
+        JScrollPane registroProducto = crearPestana(panelRegistro, crema);
+        JScrollPane registroVenta = crearPestana(panelRegistroVenta, crema);
+        pestanas.addTab("Registrar producto", registroProducto);
+        pestanas.addTab("Registrar venta", registroVenta);
+        pestanas.addChangeListener(e -> {
+            if (pestanas.getSelectedComponent() == registroVenta) {
+                panelRegistroVenta.refrescarProductos();
+            }
         });
-        
-        // Mantiene el formulario arriba, sin estirarlo verticalmente.
-        JPanel contenedorFormulario = new JPanel(new BorderLayout());
-        contenedorFormulario.setBackground(crema);
-
-        contenedorFormulario.add(panelBotones, BorderLayout.NORTH);
-        contenedorFormulario.add(panelFormularios, BorderLayout.CENTER);
-
-        JScrollPane scrollFormulario =
-                new JScrollPane(contenedorFormulario);
-
-        scrollFormulario.setBorder(null);
-        scrollFormulario.getViewport().setBackground(crema);
-        scrollFormulario.getVerticalScrollBar().setUnitIncrement(16);
 
         JSplitPane division = new JSplitPane(
                 JSplitPane.HORIZONTAL_SPLIT,
-                scrollFormulario,
+                pestanas,
                 panelProductos
         );
 
@@ -91,18 +71,25 @@ public class VentanaPrincipal extends JFrame {
         // El formulario conserva su ancho y la tabla recibe
         // el espacio adicional al ampliar la ventana.
         division.setResizeWeight(0.0);
-        
-        int anchoFormulario = Math.max(
-                panelRegistro.getPreferredSize().width,
-                panelRegistroVenta.getPreferredSize().width
-        );
 
-        division.setDividerLocation(anchoFormulario + 20);
+        division.setDividerLocation(pestanas.getPreferredSize().width + 20);
 
         add(division, BorderLayout.CENTER);
 
         setSize(1200, 700);
         setLocationRelativeTo(null);
         setExtendedState(JFrame.MAXIMIZED_BOTH);
+    }
+
+    private static JScrollPane crearPestana(JPanel formulario, Color fondo) {
+        JPanel contenedor = new JPanel(new BorderLayout());
+        contenedor.setBackground(fondo);
+        contenedor.add(formulario, BorderLayout.NORTH);
+
+        JScrollPane scroll = new JScrollPane(contenedor);
+        scroll.setBorder(null);
+        scroll.getViewport().setBackground(fondo);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        return scroll;
     }
 }
