@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class IntegracionReporteVentasTest {
 
@@ -25,7 +26,8 @@ class IntegracionReporteVentasTest {
             venta(5, 6, "PAN-01", "Pan integral", 2, "1.60"),
             venta(6, 7, "CHO-01", "Chocolate", 3, "7.50"),
             venta(7, 8, "GAL-01", "Galleta", 1, "0.50"),
-            venta(8, 10, "CAF-02", "Café frío", 2, "6.00")
+            venta(8, 10, "CAF-02", "Café frío", 2, "6.00"),
+            venta(9, 9, "GAL-01", "Galleta", 1, "0.50")
     );
 
     // HU-A4: total y ranking del mismo periodo (CP8).
@@ -109,6 +111,37 @@ class IntegracionReporteVentasTest {
                                 .getMessage()),
                 () -> assertThrows(IllegalArgumentException.class,
                         () -> servicio.generarReporte(null, null, VENTAS))
+        );
+    }
+    
+    // HU-A4-CP13: desempate en el quinto puesto del ranking.
+    @Test
+    void desempataEnQuintoPuestoYExcluyeProductoConMismasUnidades() {
+        // Arrange
+        LocalDate inicio = fecha(1);
+        LocalDate fin = fecha(10);
+
+        List<ProductoVendido> rankingEsperado = List.of(
+                new ProductoVendido("CAF-01", "Café molido", 7),
+                new ProductoVendido("CAF-02", "Café frío", 5),
+                new ProductoVendido("TE-01", "Té verde", 5),
+                new ProductoVendido("CHO-01", "Chocolate", 3),
+                new ProductoVendido("GAL-01", "Galleta", 2)
+        );
+
+        // Act
+        ReporteVentas reporte = servicio.generarReporte(inicio, fin, VENTAS);
+
+        // Assert
+        assertAll(
+                () -> assertEquals(new BigDecimal("44.10"), reporte.totalVentas()),
+                () -> assertEquals(5, reporte.productosMasVendidos().size()),
+                () -> assertEquals(rankingEsperado, reporte.productosMasVendidos()),
+                () -> assertEquals(
+                        new ProductoVendido("GAL-01", "Galleta", 2),
+                        reporte.productosMasVendidos().get(4)),
+                () -> assertFalse(reporte.productosMasVendidos().contains(
+                        new ProductoVendido("PAN-01", "Pan integral", 2)))
         );
     }
 
