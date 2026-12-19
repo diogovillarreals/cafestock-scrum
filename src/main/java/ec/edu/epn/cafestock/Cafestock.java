@@ -4,9 +4,11 @@ import ec.edu.epn.cafestock.modelo.Producto;
 import ec.edu.epn.cafestock.persistencia.GestorInventarioArchivo;
 import ec.edu.epn.cafestock.persistencia.GestorInventarioArchivo.PersistenciaInventarioException;
 import ec.edu.epn.cafestock.servicio.ServicioProductos;
+import ec.edu.epn.cafestock.servicio.ServicioReporteVentas;
 import ec.edu.epn.cafestock.vista.PanelProductos;
 import ec.edu.epn.cafestock.vista.PanelRegistroProducto;
 import ec.edu.epn.cafestock.vista.PanelRegistroVenta;
+import ec.edu.epn.cafestock.vista.PanelReporteVentas;
 import ec.edu.epn.cafestock.vista.VentanaPrincipal;
 import java.util.List;
 import javax.swing.JOptionPane;
@@ -92,9 +94,13 @@ public class Cafestock {
                     panelProductos.mostrarProductos(productosActualizados);
                 });
 
+        PanelReporteVentas panelReporte = new PanelReporteVentas(
+                new ServicioReporteVentas(), repositorio::cargarVentas);
+
         VentanaPrincipal ventana = new VentanaPrincipal(
                 panelRegistro,
                 panelRegistroVenta,
+                panelReporte,
                 panelProductos
         );
         

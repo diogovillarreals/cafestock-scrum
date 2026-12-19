@@ -16,6 +16,7 @@ public class VentanaPrincipal extends JFrame {
     public VentanaPrincipal(
             PanelRegistroProducto panelRegistro,
             PanelRegistroVenta panelRegistroVenta,
+            PanelReporteVentas panelReporte,
             PanelProductos panelProductos) {
 
         super("CaféStock - Inventario");
@@ -51,6 +52,7 @@ public class VentanaPrincipal extends JFrame {
         JScrollPane registroVenta = crearPestana(panelRegistroVenta, crema);
         pestanas.addTab("Registrar producto", registroProducto);
         pestanas.addTab("Registrar venta", registroVenta);
+        pestanas.addTab("Reporte de ventas", crearPestana(panelReporte, crema));
         pestanas.addChangeListener(e -> {
             if (pestanas.getSelectedComponent() == registroVenta) {
                 panelRegistroVenta.refrescarProductos();
