@@ -191,17 +191,17 @@ public class DialogoEditarProducto extends javax.swing.JDialog {
 
         Label4.setFont(new java.awt.Font("SansSerif", 1, 24)); // NOI18N
         Label4.setForeground(new java.awt.Color(35, 23, 16));
-        Label4.setText("Editar Producto");
+        Label4.setText("Editar producto");
 
         Subtitulo1.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
         Subtitulo1.setForeground(new java.awt.Color(153, 153, 153));
-        Subtitulo1.setText("Edita los datos del producto seleccionado para el inventario");
+        Subtitulo1.setText("Edita los datos del producto seleccionado para el inventario.");
 
         jSeparator1.setForeground(new java.awt.Color(242, 236, 231));
 
         LabelCodigo1.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
         LabelCodigo1.setForeground(new java.awt.Color(84, 53, 28));
-        LabelCodigo1.setText("Codigo");
+        LabelCodigo1.setText("Código");
 
         TxtFieldNombre.setText("Nombre");
 
@@ -219,7 +219,7 @@ public class DialogoEditarProducto extends javax.swing.JDialog {
 
         LabelStockMinimo1.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
         LabelStockMinimo1.setForeground(new java.awt.Color(84, 53, 28));
-        LabelStockMinimo1.setText("Stock minimo");
+        LabelStockMinimo1.setText("Stock mínimo");
 
         jSeparator2.setForeground(new java.awt.Color(242, 236, 231));
 

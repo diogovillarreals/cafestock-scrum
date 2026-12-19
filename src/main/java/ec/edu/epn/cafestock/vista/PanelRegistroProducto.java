@@ -77,11 +77,11 @@ public class PanelRegistroProducto extends javax.swing.JPanel {
 
         LabelStockMinimo.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
         LabelStockMinimo.setForeground(new java.awt.Color(84, 53, 28));
-        LabelStockMinimo.setText("Stock minimo");
+        LabelStockMinimo.setText("Stock mínimo");
 
         Label4.setFont(new java.awt.Font("SansSerif", 1, 24)); // NOI18N
         Label4.setForeground(new java.awt.Color(35, 23, 16));
-        Label4.setText("Registrar Producto");
+        Label4.setText("Registrar producto");
 
         Subtitulo1.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
         Subtitulo1.setForeground(new java.awt.Color(153, 153, 153));
@@ -89,7 +89,7 @@ public class PanelRegistroProducto extends javax.swing.JPanel {
 
         LabelCodigo1.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
         LabelCodigo1.setForeground(new java.awt.Color(84, 53, 28));
-        LabelCodigo1.setText("Codigo");
+        LabelCodigo1.setText("Código");
 
         LabelNombre1.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
         LabelNombre1.setForeground(new java.awt.Color(84, 53, 28));
@@ -105,7 +105,7 @@ public class PanelRegistroProducto extends javax.swing.JPanel {
 
         LabelStockMinimo1.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
         LabelStockMinimo1.setForeground(new java.awt.Color(84, 53, 28));
-        LabelStockMinimo1.setText("Stock minimo");
+        LabelStockMinimo1.setText("Stock mínimo");
 
         jSeparator2.setForeground(new java.awt.Color(242, 236, 231));
 
