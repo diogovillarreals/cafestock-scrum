@@ -4,6 +4,28 @@
  */
 package ec.edu.epn.cafestock.vista;
 
+import ec.edu.epn.cafestock.modelo.ProductoVendido;
+import ec.edu.epn.cafestock.modelo.ReporteVentas;
+import ec.edu.epn.cafestock.modelo.VentaRegistrada;
+import ec.edu.epn.cafestock.persistencia.GestorInventarioArchivo.PersistenciaInventarioException;
+import ec.edu.epn.cafestock.servicio.ServicioReporteVentas;
+import ec.edu.epn.cafestock.validacion.ValidadorFechasConsulta;
+import java.text.NumberFormat;
+import java.text.ParseException;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Supplier;
+import javax.swing.JFormattedTextField;
+import javax.swing.JOptionPane;
+import javax.swing.JSpinner;
+import javax.swing.table.DefaultTableModel;
+
 /**
  *
  * @author diogo
@@ -16,6 +38,110 @@ public class PanelReporteVentas extends javax.swing.JPanel {
     public PanelReporteVentas() {
         initComponents();
     }
+
+    private static final DateTimeFormatter FORMATO_FECHA =
+            DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+    private static final String TEXTO_TOTAL = "Total de ventas (USD): ";
+
+    public PanelReporteVentas(ServicioReporteVentas servicio,
+            Supplier<List<VentaRegistrada>> proveedorVentas) {
+        this();
+
+        configurarFecha(spnFechaInicial);
+        configurarFecha(spnFechaFinal);
+        btnConsultar.addActionListener(e -> consultar(servicio, proveedorVentas));
+        btnLimpiar.addActionListener(e -> limpiarConsulta());
+    }
+
+    private void configurarFecha(JSpinner spinner) {
+        JSpinner.DateEditor editor = (JSpinner.DateEditor) spinner.getEditor();
+        editor.getFormat().setLenient(false);
+        // Conserva el texto incorrecto hasta que Consultar pueda validarlo.
+        editor.getTextField().setFocusLostBehavior(JFormattedTextField.PERSIST);
+    }
+
+    private LocalDate leerFecha(JSpinner spinner, String campo) {
+        JSpinner.DateEditor editor = (JSpinner.DateEditor) spinner.getEditor();
+        String texto = editor.getTextField().getText();
+
+        if (texto.isBlank()) {
+            throw new IllegalArgumentException("La fecha " + campo + " es obligatoria.");
+        }
+
+        try {
+            LocalDate.parse(texto, FORMATO_FECHA);
+            spinner.commitEdit();
+            Date fecha = (Date) spinner.getValue();
+            return fecha.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        } catch (DateTimeParseException | ParseException error) {
+            throw new IllegalArgumentException(
+                    "La fecha " + campo + " no es válida. Usa dd/MM/yyyy.");
+        }
+    }
+
+    private void consultar(ServicioReporteVentas servicio,
+            Supplier<List<VentaRegistrada>> proveedorVentas) {
+        limpiarResultados();
+
+        try {
+            LocalDate inicio = leerFecha(spnFechaInicial, "inicial");
+            LocalDate fin = leerFecha(spnFechaFinal, "final");
+
+            // Reutiliza las reglas existentes antes de acceder al archivo.
+            ValidadorFechasConsulta.validar(inicio, fin);
+            List<VentaRegistrada> ventas = proveedorVentas.get();
+            ReporteVentas reporte = servicio.generarReporte(inicio, fin, ventas);
+
+            mostrarReporte(reporte);
+
+            if (!reporte.mensaje().isEmpty()) {
+                mostrarMensaje(reporte.mensaje(), JOptionPane.INFORMATION_MESSAGE);
+            }
+        } catch (IllegalArgumentException error) {
+            mostrarMensaje(error.getMessage(), JOptionPane.WARNING_MESSAGE);
+        } catch (PersistenciaInventarioException error) {
+            mostrarMensaje("No se pudieron cargar las ventas.\n" + error.getMessage(),
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void mostrarReporte(ReporteVentas reporte) {
+        NumberFormat formato = NumberFormat.getNumberInstance(Locale.forLanguageTag("es-EC"));
+        formato.setMinimumFractionDigits(2);
+        formato.setMaximumFractionDigits(2);
+        lblTotalVenta.setText(TEXTO_TOTAL + formato.format(reporte.totalVentas()));
+
+        DefaultTableModel modelo = (DefaultTableModel) tblProductosMasVendidos.getModel();
+        for (ProductoVendido producto : reporte.productosMasVendidos()) {
+            modelo.addRow(new Object[]{
+                producto.codigoProducto(), producto.nombreProducto(), producto.unidadesVendidas()
+            });
+        }
+    }
+
+    private void limpiarConsulta() {
+        Date hoy = Date.from(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant());
+        restablecerFecha(spnFechaInicial, hoy);
+        restablecerFecha(spnFechaFinal, hoy);
+        limpiarResultados();
+    }
+
+    private void restablecerFecha(JSpinner spinner, Date fecha) {
+        spinner.setValue(fecha);
+        JSpinner.DateEditor editor = (JSpinner.DateEditor) spinner.getEditor();
+        editor.getTextField().setValue(fecha);
+    }
+
+    private void limpiarResultados() {
+        lblTotalVenta.setText(TEXTO_TOTAL + "-");
+        DefaultTableModel modelo = (DefaultTableModel) tblProductosMasVendidos.getModel();
+        modelo.setRowCount(0);
+    }
+
+    void mostrarMensaje(String mensaje, int tipo) {
+        JOptionPane.showMessageDialog(this, mensaje, "Reporte de ventas", tipo);
+    }
+
 
     /**
      * This method is called from within the constructor to initialize the form.
