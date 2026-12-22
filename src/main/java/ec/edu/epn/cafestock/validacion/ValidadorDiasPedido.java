@@ -13,6 +13,10 @@ public class ValidadorDiasPedido {
     }
 
     public static int validar(int dias) {
-        throw new UnsupportedOperationException("Pendiente de implementación en fase Verde.");
+    if (dias < 1 || dias > 30) {
+        throw new IllegalArgumentException(
+                "Los días deben estar entre 1 y 30.");
     }
+    return dias;
+}
 }
