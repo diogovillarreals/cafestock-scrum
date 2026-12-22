@@ -20,18 +20,29 @@ import java.util.concurrent.Executors;
 public class PruebaRegistroVenta {
 
     public static void main(String[] args) throws Exception {
-        Path directorio = Files.createTempDirectory("prueba-cafestock-");
-        Path archivo = directorio.resolve("productos.csv");
+        Path base = Files.createTempDirectory("prueba-cafestock-");
+        Path simultaneas = base.resolve("concurrencia");
 
         try {
-            comprobarPersistencia(archivo);
-            comprobarVentasConcurrentes(directorio.resolve("concurrente.csv"));
-            System.out.println("HU-A3: pruebas de registro, persistencia y stock correctas.");
+            Files.createDirectory(simultaneas);
+
+            comprobarPersistencia(base.resolve("productos.csv"));
+
+            comprobarVentasConcurrentes(
+                    simultaneas.resolve("concurrente.csv"));
+
         } finally {
-            Files.deleteIfExists(directorio.resolve("concurrente.csv"));
-            Files.deleteIfExists(archivo);
-            Files.deleteIfExists(directorio);
+            Files.deleteIfExists(simultaneas.resolve("ventas.csv"));
+            Files.deleteIfExists(simultaneas.resolve("concurrente.csv"));
+            Files.deleteIfExists(simultaneas);
+
+            Files.deleteIfExists(base.resolve("ventas.csv"));
+            Files.deleteIfExists(base.resolve("productos.csv"));
+            Files.deleteIfExists(base);
         }
+
+        System.out.println(
+                "HU-A3: pruebas de registro, persistencia y stock correctas.");
     }
 
     private static void comprobarPersistencia(Path archivo) throws Exception {
