@@ -7,6 +7,9 @@ package ec.edu.epn.cafestock.validacion;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  *
@@ -17,36 +20,55 @@ class ValidadorDiasPedidoTest {
 
     // HU-A5-CP7
     @Test
-    @Disabled("Pendiente de implementación en la fase roja")
     @DisplayName("CP7 - Límite mínimo permitido")
     void aceptaElLimiteMinimoPermitido() {
+        int diasValidados = ValidadorDiasPedido.validar(1);
+
+        assertEquals(1, diasValidados);
     }
 
     // HU-A5-CP8
     @Test
-    @Disabled("Pendiente de implementación en la fase roja")
     @DisplayName("CP8 - Límite máximo permitido")
     void aceptaElLimiteMaximoPermitido() {
+        int diasValidados = ValidadorDiasPedido.validar(30);
+
+        assertEquals(30, diasValidados);
     }
 
     // HU-A5-CP9
     @Test
-    @Disabled("Pendiente de implementación en la fase roja")
     @DisplayName("CP9 - Días iguales a cero")
     void rechazaDiasIgualesACero() {
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> ValidadorDiasPedido.validar(0)
+        );
+        assertTrue(ex.getMessage().contains("1") && ex.getMessage().contains("30"),
+                "El mensaje debe indicar que los días deben estar entre 1 y 30.");
     }
 
     // HU-A5-CP10
     @Test
-    @Disabled("Pendiente de implementación en la fase roja")
     @DisplayName("CP10 - Días superiores al máximo")
     void rechazaDiasSuperioresAlMaximo() {
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> ValidadorDiasPedido.validar(31)
+        );
+        assertTrue(ex.getMessage().contains("1") && ex.getMessage().contains("30"),
+                "El mensaje debe indicar que los días deben estar entre 1 y 30.");
     }
 
     // HU-A5-CP11
     @Test
-    @Disabled("Pendiente de implementación en la fase roja")
     @DisplayName("CP11 - Días negativos")
     void rechazaDiasNegativos() {
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> ValidadorDiasPedido.validar(-2)
+        );
+        assertTrue(ex.getMessage().contains("1") && ex.getMessage().contains("30"),
+                "El mensaje debe indicar que los días deben estar entre 1 y 30.");
     }
 }
