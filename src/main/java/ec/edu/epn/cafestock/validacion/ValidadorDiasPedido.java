@@ -9,14 +9,22 @@ package ec.edu.epn.cafestock.validacion;
  * @author pablo.vizuete
  */
 public class ValidadorDiasPedido {
+
+    private static final int DIAS_MINIMOS = 1;
+    private static final int DIAS_MAXIMOS = 30;
+
+    private static final String MENSAJE_DIAS_INVALIDOS
+            = "Los días deben estar entre "
+            + DIAS_MINIMOS + " y " + DIAS_MAXIMOS + ".";
+
     private ValidadorDiasPedido() {
     }
 
     public static int validar(int dias) {
-    if (dias < 1 || dias > 30) {
-        throw new IllegalArgumentException(
-                "Los días deben estar entre 1 y 30.");
+        if (dias < DIAS_MINIMOS || dias > DIAS_MAXIMOS) {
+            throw new IllegalArgumentException(MENSAJE_DIAS_INVALIDOS);
+        }
+
+        return dias;
     }
-    return dias;
-}
 }
