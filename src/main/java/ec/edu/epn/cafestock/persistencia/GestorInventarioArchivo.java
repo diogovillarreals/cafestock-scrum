@@ -24,10 +24,13 @@ import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
+
 /**
  *
  * @author Dell G15
@@ -45,17 +48,33 @@ public class GestorInventarioArchivo implements RepositorioProductos {
     private static final Object BLOQUEO_ARCHIVOS = new Object();
 
     private final Path rutaArchivo;
+    private final Path rutaVentas;
 
     public GestorInventarioArchivo() {
         this(RUTA_POR_DEFECTO);
     }
 
     public GestorInventarioArchivo(Path rutaArchivo) {
-        this.rutaArchivo = Objects.requireNonNull(rutaArchivo, "La ruta del archivo no puede ser nula.");
+        this(rutaArchivo, resolverRutaVentasPorDefecto(rutaArchivo));
     }
 
+    public GestorInventarioArchivo(Path rutaProductos, Path rutaVentas) {
+        this.rutaArchivo = Objects.requireNonNull(rutaProductos, "La ruta de productos no puede ser nula.");
+        this.rutaVentas = Objects.requireNonNull(rutaVentas, "La ruta de ventas no puede ser nula.");
+    }
+    
+    private static Path resolverRutaVentasPorDefecto(Path rutaProductos) {
+        Path validada = Objects.requireNonNull(rutaProductos, "La ruta del archivo no puede ser nula.");
+        Path directorioPadre = validada.getParent();
+        return directorioPadre != null ? directorioPadre.resolve("ventas.csv") : Paths.get("ventas.csv");
+    }
+    
     public Path getRutaArchivo() {
         return rutaArchivo;
+    }
+    
+    public Path getRutaVentas() {
+        return rutaVentas;
     }
 
     @Override
@@ -66,7 +85,7 @@ public class GestorInventarioArchivo implements RepositorioProductos {
         }
         synchronized (BLOQUEO_ARCHIVOS) {
             try (FileChannel canal = FileChannel.open(
-                        RUTA_BLOQUEO, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+                    RUTA_BLOQUEO, StandardOpenOption.CREATE, StandardOpenOption.WRITE); 
                     FileLock bloqueo = canal.lock()) {
                 return operacion.get();
             } catch (IOException error) {
@@ -79,7 +98,8 @@ public class GestorInventarioArchivo implements RepositorioProductos {
     @Override
     public void guardar(List<Producto> productos) {
         conBloqueoDeEscritura(() -> {
-            guardarEstado(productos, cargarEstado().ventas());
+            recuperarSiQuedoPendiente();
+            guardarSoloProductos(productos);
             return null;
         });
     }
@@ -87,215 +107,384 @@ public class GestorInventarioArchivo implements RepositorioProductos {
     @Override
     public void guardarVenta(List<Producto> productosActualizados, Venta venta, BigDecimal total) {
         conBloqueoDeEscritura(() -> {
-            List<VentaRegistrada> ventas = cargarEstado().ventas();
+            recuperarSiQuedoPendiente();
+            migrarSiCorresponde();
+
+            List<VentaRegistrada> ventas = new ArrayList<>(leerVentasDesdeArchivo(rutaVentas));
             long ultimoNumero = ventas.stream().mapToLong(VentaRegistrada::numero).max().orElse(0);
             Producto producto = venta.getProducto();
-            ventas.add(new VentaRegistrada(Math.incrementExact(ultimoNumero), venta.getFechaVenta(),
-                    producto.getCodigo(), producto.getNombre(), venta.getCantidad(), total));
-            guardarEstado(productosActualizados, ventas);
+            ventas.add(new VentaRegistrada(
+                    Math.incrementExact(ultimoNumero),
+                    venta.getFechaVenta(),
+                    producto.getCodigo(),
+                    producto.getNombre(),
+                    venta.getCantidad(),
+                    total
+            ));
+
+            guardarAmbosConRecuperacion(productosActualizados, ventas);
             return null;
         });
     }
 
-    private void guardarEstado(List<Producto> productos, List<VentaRegistrada> ventas) {
-        Objects.requireNonNull(productos, "La lista de productos no puede ser nula.");
+    @Override
+    public List<Producto> cargar() {
+        return conBloqueoDeEscritura(() -> {
+            recuperarSiQuedoPendiente();
+            migrarSiCorresponde();
+            return leerProductosDesdeArchivo(rutaArchivo);
+        });
+    }
 
-        List<String> lineasCsv = new ArrayList<>(productos.size() + ventas.size());
+    public List<VentaRegistrada> cargarVentas() {
+        return conBloqueoDeEscritura(() -> {
+            recuperarSiQuedoPendiente();
+            if (Files.exists(rutaVentas)) {
+                return List.copyOf(leerVentasDesdeArchivo(rutaVentas));
+            }
+            if (Files.exists(rutaArchivo)) {
+                migrarSiCorresponde();
+                return List.copyOf(leerVentasDesdeArchivo(rutaVentas));
+            }
+            return List.of();
+        });
+    }
+
+    private void migrarSiCorresponde() {
+        if (Files.notExists(rutaArchivo)) {
+            crearArchivoVacioSiNoExiste(rutaArchivo);
+            crearArchivoVacioSiNoExiste(rutaVentas);
+            return;
+        }
+
+        List<RegistroCsv> registros;
+        try (BufferedReader reader = Files.newBufferedReader(rutaArchivo, StandardCharsets.UTF_8)) {
+            LectorCsv lector = new LectorCsv(reader, rutaArchivo);
+            registros = lector.leerTodosLosRegistros();
+        } catch (IOException e) {
+            throw new PersistenciaInventarioException(
+                    "Error al leer '" + rutaArchivo + "' durante la migración: " + e.getMessage(), e);
+        }
+
+        List<Producto> productos = new ArrayList<>();
+        List<VentaRegistrada> ventasEnProductos = new ArrayList<>();
+        for (RegistroCsv registro : registros) {
+            if (registro.campos.size() == CANTIDAD_CAMPOS_VENTA
+                    && TIPO_VENTA.equals(registro.campos.get(0))) {
+                ventasEnProductos.add(convertirRegistroAVenta(registro, rutaArchivo));
+            } else {
+                productos.add(convertirRegistroAProducto(registro, rutaArchivo));
+            }
+        }
+
+        if (ventasEnProductos.isEmpty()) {
+            crearArchivoVacioSiNoExiste(rutaVentas);
+            return;
+        }
+
+        // Respaldo del archivo original antes de separar
+        try {
+            Path respaldoOriginal = rutaArchivo.resolveSibling(
+                    rutaArchivo.getFileName().toString() + ".migracion.bak");
+            Files.copy(rutaArchivo, respaldoOriginal, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new PersistenciaInventarioException(
+                    "No se pudo crear respaldo previo de '" + rutaArchivo + "' antes de migrar.", e);
+        }
+
+        // Fusionar con ventas.csv si ya existe, detectando conflictos
+        List<VentaRegistrada> ventasExistentes = Files.exists(rutaVentas)
+                ? leerVentasDesdeArchivo(rutaVentas)
+                : List.of();
+        Map<Long, VentaRegistrada> mapaVentas = new LinkedHashMap<>();
+        for (VentaRegistrada v : ventasExistentes) {
+            mapaVentas.put(v.numero(), v);
+        }
+        for (VentaRegistrada v : ventasEnProductos) {
+            VentaRegistrada previa = mapaVentas.get(v.numero());
+            if (previa != null) {
+                if (!sonVentasIguales(previa, v)) {
+                    throw new PersistenciaInventarioException(
+                            "Conflicto al migrar la venta #" + v.numero()
+                            + ": ya existe en '" + rutaVentas + "' con datos diferentes.");
+                }
+            } else {
+                mapaVentas.put(v.numero(), v);
+            }
+        }
+
+        guardarAmbosConRecuperacion(productos, new ArrayList<>(mapaVentas.values()));
+    }
+
+    private boolean sonVentasIguales(VentaRegistrada a, VentaRegistrada b) {
+        return a.numero() == b.numero()
+                && a.fechaVenta().equals(b.fechaVenta())
+                && a.codigoProducto().equals(b.codigoProducto())
+                && a.nombreProducto().equals(b.nombreProducto())
+                && a.cantidad() == b.cantidad()
+                && a.total().compareTo(b.total()) == 0;
+    }
+
+    private void guardarSoloProductos(List<Producto> productos) {
+        Objects.requireNonNull(productos, "La lista de productos no puede ser nula.");
+        List<String> lineas = new ArrayList<>(productos.size());
         for (int i = 0; i < productos.size(); i++) {
             Producto producto = productos.get(i);
             validarProductoParaGuardar(producto, i + 1);
-            lineasCsv.add(formatearProductoCsv(producto));
+            lineas.add(formatearProductoCsv(producto));
         }
+        escribirAtomicamente(rutaArchivo, lineas);
+    }
+
+    private void guardarAmbosConRecuperacion(List<Producto> productos, List<VentaRegistrada> ventas) {
+        Objects.requireNonNull(productos, "La lista de productos no puede ser nula.");
+        Objects.requireNonNull(ventas, "La lista de ventas no puede ser nula.");
+
+        List<String> lineasProductos = new ArrayList<>(productos.size());
+        for (int i = 0; i < productos.size(); i++) {
+            Producto producto = productos.get(i);
+            validarProductoParaGuardar(producto, i + 1);
+            lineasProductos.add(formatearProductoCsv(producto));
+        }
+        List<String> lineasVentas = new ArrayList<>(ventas.size());
         for (VentaRegistrada venta : ventas) {
-            lineasCsv.add(formatearVentaCsv(venta));
+            lineasVentas.add(formatearVentaCsv(venta));
         }
 
-        Path archivoTemporal = null;
+        Path dir = rutaArchivo.getParent() != null ? rutaArchivo.getParent() : Path.of(".");
+        Path marcadorPendiente = dir.resolve(".cafestock-tx.pendiente");
+        Path bakProductos = dir.resolve("." + rutaArchivo.getFileName() + ".tx.bak");
+        Path bakVentas = dir.resolve("." + rutaVentas.getFileName() + ".tx.bak");
+        Path tmpProductos = null;
+        Path tmpVentas = null;
+
         try {
-            Path directorioPadre = rutaArchivo.getParent();
-            if (directorioPadre != null) {
-                Files.createDirectories(directorioPadre);
+            Files.createDirectories(dir);
+            if (rutaVentas.getParent() != null) {
+                Files.createDirectories(rutaVentas.getParent());
             }
 
-            String nombreBase = rutaArchivo.getFileName() != null
-                    ? rutaArchivo.getFileName().toString()
-                    : "productos.csv";
-            archivoTemporal = rutaArchivo.resolveSibling(nombreBase + "." + UUID.randomUUID() + ".tmp");
+            tmpProductos = escribirTemporal(rutaArchivo, lineasProductos);
+            tmpVentas = escribirTemporal(rutaVentas, lineasVentas);
 
-            try (BufferedWriter writer = Files.newBufferedWriter(archivoTemporal, StandardCharsets.UTF_8)) {
-                for (String linea : lineasCsv) {
-                    writer.write(linea);
-                    writer.newLine();
-                }
+            if (Files.exists(rutaArchivo)) {
+                Files.copy(rutaArchivo, bakProductos, StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (Files.exists(rutaVentas)) {
+                Files.copy(rutaVentas, bakVentas, StandardCopyOption.REPLACE_EXISTING);
             }
 
-            Files.move(
-                    archivoTemporal,
-                    rutaArchivo,
-                    StandardCopyOption.REPLACE_EXISTING,
-                    StandardCopyOption.ATOMIC_MOVE
-            );
+            Files.writeString(marcadorPendiente, "PENDIENTE", StandardCharsets.UTF_8);
+
+            moverAtomicamente(tmpProductos, rutaArchivo);
+            tmpProductos = null;
+            moverAtomicamente(tmpVentas, rutaVentas);
+            tmpVentas = null;
+
+            Files.deleteIfExists(marcadorPendiente);
+            Files.deleteIfExists(bakProductos);
+            Files.deleteIfExists(bakVentas);
         } catch (IOException | RuntimeException e) {
-            limpiarTemporalSinOcultarError(archivoTemporal, e);
+            restaurarRespaldos(bakProductos, bakVentas, marcadorPendiente);
+            limpiarTemporalSinOcultarError(tmpProductos, e);
+            limpiarTemporalSinOcultarError(tmpVentas, e);
             if (e instanceof PersistenciaInventarioException pie) {
                 throw pie;
             }
             throw new PersistenciaInventarioException(
-                    "Error al guardar el inventario en '" + rutaArchivo + "': " + e.getMessage(),
-                    e
-            );
+                    "Error al guardar productos y ventas de forma conjunta: " + e.getMessage(), e);
         }
     }
 
-    @Override
-    public List<Producto> cargar() {
-        return cargarEstado().productos();
-    }
-
-    public List<VentaRegistrada> cargarVentas() {
-        return List.copyOf(cargarEstado().ventas());
-    }
-
-    private EstadoInventario cargarEstado() {
-        List<Producto> productos = new ArrayList<>();
-        List<VentaRegistrada> ventas = new ArrayList<>();
-        if (Files.notExists(rutaArchivo)) {
-            return new EstadoInventario(productos, ventas);
+    private void recuperarSiQuedoPendiente() {
+        Path dir = rutaArchivo.getParent() != null ? rutaArchivo.getParent() : Path.of(".");
+        Path marcadorPendiente = dir.resolve(".cafestock-tx.pendiente");
+        if (Files.notExists(marcadorPendiente)) {
+            return;
         }
+        Path bakProductos = dir.resolve("." + rutaArchivo.getFileName() + ".tx.bak");
+        Path bakVentas = dir.resolve("." + rutaVentas.getFileName() + ".tx.bak");
+        restaurarRespaldos(bakProductos, bakVentas, marcadorPendiente);
+    }
 
-        try (BufferedReader reader = Files.newBufferedReader(rutaArchivo, StandardCharsets.UTF_8)) {
-            LectorCsv lector = new LectorCsv(reader, rutaArchivo);
-            List<RegistroCsv> registros = lector.leerTodosLosRegistros();
-            for (RegistroCsv registro : registros) {
-                if (registro.campos.size() == CANTIDAD_CAMPOS_VENTA
-                        && TIPO_VENTA.equals(registro.campos.get(0))) {
-                    ventas.add(convertirRegistroAVenta(registro));
-                } else {
-                    productos.add(convertirRegistroAProducto(registro));
-                }
+    private void restaurarRespaldos(Path bakProductos, Path bakVentas, Path marcadorPendiente) {
+        try {
+            if (Files.exists(bakProductos)) {
+                Files.move(bakProductos, rutaArchivo, StandardCopyOption.REPLACE_EXISTING);
             }
+            if (Files.exists(bakVentas)) {
+                Files.move(bakVentas, rutaVentas, StandardCopyOption.REPLACE_EXISTING);
+            }
+            Files.deleteIfExists(marcadorPendiente);
+        } catch (IOException ex) {
+            throw new PersistenciaInventarioException(
+                    "No se pudo recuperar el estado previo tras una escritura interrumpida.", ex);
+        }
+    }
 
-            return new EstadoInventario(productos, ventas);
+    private void crearArchivoVacioSiNoExiste(Path ruta) {
+        try {
+            Path padre = ruta.getParent();
+            if (padre != null) {
+                Files.createDirectories(padre);
+            }
+            if (Files.notExists(ruta)) {
+                Files.createFile(ruta);
+            }
         } catch (IOException e) {
             throw new PersistenciaInventarioException(
-                    "Error al cargar el inventario desde '" + rutaArchivo + "': " + e.getMessage(),
-                    e
-            );
+                    "No se pudo inicializar el archivo '" + ruta + "': " + e.getMessage(), e);
+        }
+    }
+
+    private Path escribirTemporal(Path destino, List<String> lineas) throws IOException {
+        Path padre = destino.getParent();
+        if (padre != null) {
+            Files.createDirectories(padre);
+        }
+        String nombreBase = destino.getFileName() != null ? destino.getFileName().toString() : "archivo.csv";
+        Path temporal = destino.resolveSibling(nombreBase + "." + UUID.randomUUID() + ".tmp");
+        try (BufferedWriter writer = Files.newBufferedWriter(temporal, StandardCharsets.UTF_8)) {
+            for (String linea : lineas) {
+                writer.write(linea);
+                writer.newLine();
+            }
+        }
+        return temporal;
+    }
+
+    private void moverAtomicamente(Path origen, Path destino) throws IOException {
+        Files.move(origen, destino, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    }
+
+    private void escribirAtomicamente(Path destino, List<String> lineas) {
+        Path temporal = null;
+        try {
+            temporal = escribirTemporal(destino, lineas);
+            moverAtomicamente(temporal, destino);
+        } catch (IOException | RuntimeException e) {
+            limpiarTemporalSinOcultarError(temporal, e);
+            if (e instanceof PersistenciaInventarioException pie) {
+                throw pie;
+            }
+            throw new PersistenciaInventarioException(
+                    "Error al guardar en '" + destino + "': " + e.getMessage(), e);
+        }
+    }
+
+    private List<Producto> leerProductosDesdeArchivo(Path ruta) {
+        List<Producto> productos = new ArrayList<>();
+        if (Files.notExists(ruta)) {
+            return productos;
+        }
+        try (BufferedReader reader = Files.newBufferedReader(ruta, StandardCharsets.UTF_8)) {
+            LectorCsv lector = new LectorCsv(reader, ruta);
+            for (RegistroCsv registro : lector.leerTodosLosRegistros()) {
+                productos.add(convertirRegistroAProducto(registro, ruta));
+            }
+            return productos;
+        } catch (IOException e) {
+            throw new PersistenciaInventarioException(
+                    "Error al cargar el inventario desde '" + ruta + "': " + e.getMessage(), e);
+        }
+    }
+
+    private List<VentaRegistrada> leerVentasDesdeArchivo(Path ruta) {
+        List<VentaRegistrada> ventas = new ArrayList<>();
+        if (Files.notExists(ruta)) {
+            return ventas;
+        }
+        try (BufferedReader reader = Files.newBufferedReader(ruta, StandardCharsets.UTF_8)) {
+            LectorCsv lector = new LectorCsv(reader, ruta);
+            for (RegistroCsv registro : lector.leerTodosLosRegistros()) {
+                ventas.add(convertirRegistroAVenta(registro, ruta));
+            }
+            return ventas;
+        } catch (IOException e) {
+            throw new PersistenciaInventarioException(
+                    "Error al cargar ventas desde '" + ruta + "': " + e.getMessage(), e);
         }
     }
 
     private void validarProductoParaGuardar(Producto producto, int posicion) {
         if (producto == null) {
             throw new PersistenciaInventarioException(
-                    "No se puede guardar un producto nulo en '" + rutaArchivo + "' (elemento #" + posicion + ")."
-            );
+                    "No se puede guardar un producto nulo en '" + rutaArchivo + "' (elemento #" + posicion + ").");
         }
-
         try {
             ValidarCampos.validarObligatorio(producto.getCodigo(), "Código");
             ValidarCampos.validarObligatorio(producto.getNombre(), "Nombre");
         } catch (IllegalArgumentException ex) {
             throw new PersistenciaInventarioException(
                     "Producto inválido en '" + rutaArchivo + "' (elemento #" + posicion + "): " + ex.getMessage(),
-                    ex
-            );
+                    ex);
         }
-
         BigDecimal precio = producto.getPrecio();
         if (precio == null || precio.compareTo(BigDecimal.ZERO) <= 0) {
             throw new PersistenciaInventarioException(
                     "Precio inválido en '" + rutaArchivo + "' (elemento #" + posicion
-                    + "): debe ser un número mayor que cero."
-            );
+                    + "): debe ser un número mayor que cero.");
         }
-
         if (producto.getStockActual() < 0) {
             throw new PersistenciaInventarioException(
                     "Stock actual inválido en '" + rutaArchivo + "' (elemento #" + posicion
-                    + "): debe ser mayor o igual que cero."
-            );
+                    + "): debe ser mayor o igual que cero.");
         }
-
         if (producto.getStockMinimo() < 0) {
             throw new PersistenciaInventarioException(
                     "Stock mínimo inválido en '" + rutaArchivo + "' (elemento #" + posicion
-                    + "): debe ser mayor o igual que cero."
-            );
+                    + "): debe ser mayor o igual que cero.");
         }
     }
 
     private String formatearProductoCsv(Producto producto) {
-        String codigo = escaparCampoCsv(producto.getCodigo().strip());
-        String nombre = escaparCampoCsv(producto.getNombre().strip());
-        String precio = escaparCampoCsv(producto.getPrecio().toPlainString());
-        String stockActual = escaparCampoCsv(Integer.toString(producto.getStockActual()));
-        String stockMinimo = escaparCampoCsv(Integer.toString(producto.getStockMinimo()));
-
-        return codigo + SEPARADOR
-                + nombre + SEPARADOR
-                + precio + SEPARADOR
-                + stockActual + SEPARADOR
-                + stockMinimo;
+        return escaparCampoCsv(producto.getCodigo().strip()) + SEPARADOR
+                + escaparCampoCsv(producto.getNombre().strip()) + SEPARADOR
+                + escaparCampoCsv(producto.getPrecio().toPlainString()) + SEPARADOR
+                + escaparCampoCsv(Integer.toString(producto.getStockActual())) + SEPARADOR
+                + escaparCampoCsv(Integer.toString(producto.getStockMinimo()));
     }
 
     private String formatearVentaCsv(VentaRegistrada venta) {
-        return String.join(String.valueOf(SEPARADOR), TIPO_VENTA,
-                Long.toString(venta.numero()), venta.fechaVenta().toString(),
-                escaparCampoCsv(venta.codigoProducto()), escaparCampoCsv(venta.nombreProducto()),
-                Integer.toString(venta.cantidad()), venta.total().toPlainString());
+        return String.join(String.valueOf(SEPARADOR),
+                TIPO_VENTA,
+                Long.toString(venta.numero()),
+                venta.fechaVenta().toString(),
+                escaparCampoCsv(venta.codigoProducto()),
+                escaparCampoCsv(venta.nombreProducto()),
+                Integer.toString(venta.cantidad()),
+                venta.total().toPlainString());
     }
 
-    private VentaRegistrada convertirRegistroAVenta(RegistroCsv registro) {
+    private VentaRegistrada convertirRegistroAVenta(RegistroCsv registro, Path ruta) {
         List<String> campos = registro.campos;
+        if (campos.size() != CANTIDAD_CAMPOS_VENTA || !TIPO_VENTA.equals(campos.get(0))) {
+            throw new PersistenciaInventarioException(
+                    "Error de formato de venta en '" + ruta + "' (línea " + registro.lineaInicio + ").");
+        }
         try {
-            return new VentaRegistrada(Long.parseLong(campos.get(1)), LocalDate.parse(campos.get(2)),
-                    campos.get(3), campos.get(4), Integer.parseInt(campos.get(5)),
-                    new BigDecimal(campos.get(6)));
+            return new VentaRegistrada(
+                    Long.parseLong(campos.get(1).strip()),
+                    LocalDate.parse(campos.get(2).strip()),
+                    campos.get(3),
+                    campos.get(4),
+                    Integer.parseInt(campos.get(5).strip()),
+                    new BigDecimal(campos.get(6).strip()));
         } catch (IllegalArgumentException | DateTimeParseException error) {
             throw new PersistenciaInventarioException(
-                    "Venta inválida en '" + rutaArchivo + "' (línea " + registro.lineaInicio + ").",
+                    "Venta inválida en '" + ruta + "' (línea " + registro.lineaInicio + ").",
                     error);
         }
     }
 
-    private String escaparCampoCsv(String valor) {
-        String texto = valor != null ? valor : "";
-        boolean requiereComillas = false;
-        for (int i = 0; i < texto.length(); i++) {
-            char c = texto.charAt(i);
-            if (c == SEPARADOR || c == COMILLA || c == '\n' || c == '\r') {
-                requiereComillas = true;
-                break;
-            }
-        }
-
-        if (!requiereComillas) {
-            return texto;
-        }
-
-        StringBuilder sb = new StringBuilder(texto.length() + 4);
-        sb.append(COMILLA);
-        for (int i = 0; i < texto.length(); i++) {
-            char c = texto.charAt(i);
-            if (c == COMILLA) {
-                sb.append(COMILLA).append(COMILLA);
-            } else {
-                sb.append(c);
-            }
-        }
-        sb.append(COMILLA);
-        return sb.toString();
-    }
-
-    private Producto convertirRegistroAProducto(RegistroCsv registro) {
+    private Producto convertirRegistroAProducto(RegistroCsv registro, Path ruta) {
         List<String> campos = registro.campos;
         int lineaInicio = registro.lineaInicio;
 
         if (campos.size() != CANTIDAD_CAMPOS) {
             throw new PersistenciaInventarioException(
-                    "Error de formato CSV en '" + rutaArchivo + "' (registro iniciado en línea " + lineaInicio
-                    + "): se esperaban " + CANTIDAD_CAMPOS + " campos y se encontraron " + campos.size() + "."
-            );
+                    "Error de formato CSV en '" + ruta + "' (registro iniciado en línea " + lineaInicio
+                    + "): se esperaban " + CANTIDAD_CAMPOS + " campos y se encontraron " + campos.size() + ".");
         }
 
         String codigoRaw = campos.get(0);
@@ -311,17 +500,13 @@ public class GestorInventarioArchivo implements RepositorioProductos {
             nombre = ValidarCampos.validarObligatorio(nombreRaw, "Nombre (campo 2)");
         } catch (IllegalArgumentException ex) {
             throw new PersistenciaInventarioException(
-                    "Dato obligatorio inválido en '" + rutaArchivo + "' (registro iniciado en línea " + lineaInicio
-                    + "): " + ex.getMessage(),
-                    ex
-            );
+                    "Dato obligatorio inválido en '" + ruta + "' (registro iniciado en línea " + lineaInicio
+                    + "): " + ex.getMessage(), ex);
         }
 
         if (precioRaw.isEmpty()) {
             throw new PersistenciaInventarioException(
-                    "Precio vacío en '" + rutaArchivo + "' (registro iniciado en línea " + lineaInicio
-                    + ", campo 3)."
-            );
+                    "Precio vacío en '" + ruta + "' (registro iniciado en línea " + lineaInicio + ", campo 3).");
         }
 
         BigDecimal precio;
@@ -329,51 +514,68 @@ public class GestorInventarioArchivo implements RepositorioProductos {
             precio = new BigDecimal(precioRaw);
         } catch (NumberFormatException ex) {
             throw new PersistenciaInventarioException(
-                    "Precio inválido '" + precioRaw + "' en '" + rutaArchivo
-                    + "' (registro iniciado en línea " + lineaInicio + ", campo 3).",
-                    ex
-            );
+                    "Precio inválido '" + precioRaw + "' en '" + ruta
+                    + "' (registro iniciado en línea " + lineaInicio + ", campo 3).", ex);
         }
 
         if (precio.compareTo(BigDecimal.ZERO) <= 0) {
             throw new PersistenciaInventarioException(
-                    "Precio fuera de rango (" + precio.toPlainString() + ") en '" + rutaArchivo
-                    + "' (registro iniciado en línea " + lineaInicio + ", campo 3): debe ser mayor que cero."
-            );
+                    "Precio fuera de rango (" + precio.toPlainString() + ") en '" + ruta
+                    + "' (registro iniciado en línea " + lineaInicio + ", campo 3): debe ser mayor que cero.");
         }
 
-        int stockActual = parsearEnteroEstricto(stockActualRaw, "Stock actual (campo 4)", lineaInicio);
-        int stockMinimo = parsearEnteroEstricto(stockMinimoRaw, "Stock mínimo (campo 5)", lineaInicio);
+        int stockActual = parsearEnteroEstricto(stockActualRaw, "Stock actual (campo 4)", lineaInicio, ruta);
+        int stockMinimo = parsearEnteroEstricto(stockMinimoRaw, "Stock mínimo (campo 5)", lineaInicio, ruta);
 
         return new Producto(codigo, nombre, precio, stockActual, stockMinimo);
     }
 
-    private int parsearEnteroEstricto(String texto, String nombreCampo, int lineaInicio) {
+    private int parsearEnteroEstricto(String texto, String nombreCampo, int lineaInicio, Path ruta) {
         if (texto.isEmpty()) {
             throw new PersistenciaInventarioException(
-                    nombreCampo + " vacío en '" + rutaArchivo + "' (registro iniciado en línea " + lineaInicio + ")."
-            );
+                    nombreCampo + " vacío en '" + ruta + "' (registro iniciado en línea " + lineaInicio + ").");
         }
-
         int valor;
         try {
             valor = Integer.parseInt(texto);
         } catch (NumberFormatException ex) {
             throw new PersistenciaInventarioException(
-                    nombreCampo + " inválido '" + texto + "' en '" + rutaArchivo
-                    + "' (registro iniciado en línea " + lineaInicio + ").",
-                    ex
-            );
+                    nombreCampo + " inválido '" + texto + "' en '" + ruta
+                    + "' (registro iniciado en línea " + lineaInicio + ").", ex);
         }
-
         if (valor < 0) {
             throw new PersistenciaInventarioException(
-                    nombreCampo + " negativo (" + valor + ") en '" + rutaArchivo
-                    + "' (registro iniciado en línea " + lineaInicio + "): debe ser mayor o igual que cero."
-            );
+                    nombreCampo + " negativo (" + valor + ") en '" + ruta
+                    + "' (registro iniciado en línea " + lineaInicio + "): debe ser mayor o igual que cero.");
         }
-
         return valor;
+    }
+
+    private String escaparCampoCsv(String valor) {
+        String texto = valor != null ? valor : "";
+        boolean requiereComillas = false;
+        for (int i = 0; i < texto.length(); i++) {
+            char c = texto.charAt(i);
+            if (c == SEPARADOR || c == COMILLA || c == '\n' || c == '\r') {
+                requiereComillas = true;
+                break;
+            }
+        }
+        if (!requiereComillas) {
+            return texto;
+        }
+        StringBuilder sb = new StringBuilder(texto.length() + 4);
+        sb.append(COMILLA);
+        for (int i = 0; i < texto.length(); i++) {
+            char c = texto.charAt(i);
+            if (c == COMILLA) {
+                sb.append(COMILLA).append(COMILLA);
+            } else {
+                sb.append(c);
+            }
+        }
+        sb.append(COMILLA);
+        return sb.toString();
     }
 
     private void limpiarTemporalSinOcultarError(Path archivoTemporal, Throwable causaOriginal) {
@@ -385,9 +587,6 @@ public class GestorInventarioArchivo implements RepositorioProductos {
         } catch (IOException exBorrado) {
             causaOriginal.addSuppressed(exBorrado);
         }
-    }
-
-    private record EstadoInventario(List<Producto> productos, List<VentaRegistrada> ventas) {
     }
 
     private static final class RegistroCsv {
@@ -413,13 +612,11 @@ public class GestorInventarioArchivo implements RepositorioProductos {
 
         private List<RegistroCsv> leerTodosLosRegistros() throws IOException {
             List<RegistroCsv> registros = new ArrayList<>();
-
             while (true) {
                 int primerCaracter = leerSiguienteCaracter();
                 if (primerCaracter == -1) {
                     break;
                 }
-
                 char c = (char) primerCaracter;
                 if (c == '\n') {
                     if (ultimoCaracterEraCr) {
@@ -435,12 +632,10 @@ public class GestorInventarioArchivo implements RepositorioProductos {
                     continue;
                 }
                 ultimoCaracterEraCr = false;
-
                 int lineaInicioRegistro = lineaActual;
                 List<String> campos = leerRegistroEmpezandoCon(c, lineaInicioRegistro);
                 registros.add(new RegistroCsv(lineaInicioRegistro, campos));
             }
-
             return registros;
         }
 
@@ -476,8 +671,7 @@ public class GestorInventarioArchivo implements RepositorioProductos {
                         throw new PersistenciaInventarioException(
                                 "Carácter inesperado '" + caracterActual + "' tras comilla de cierre en '"
                                 + ruta + "' (registro iniciado en línea " + lineaInicioRegistro
-                                + ", línea actual " + lineaActual + ")."
-                        );
+                                + ", línea actual " + lineaActual + ").");
                     }
                 } else if (enComillas) {
                     if (caracterActual == COMILLA) {
@@ -485,8 +679,7 @@ public class GestorInventarioArchivo implements RepositorioProductos {
                         if (siguiente == -1) {
                             throw new PersistenciaInventarioException(
                                     "Comillas sin cerrar en '" + ruta + "' (registro iniciado en línea "
-                                    + lineaInicioRegistro + ", línea actual " + lineaActual + ")."
-                            );
+                                    + lineaInicioRegistro + ", línea actual " + lineaActual + ").");
                         }
                         if ((char) siguiente == COMILLA) {
                             campoActual.append(COMILLA);
@@ -521,8 +714,7 @@ public class GestorInventarioArchivo implements RepositorioProductos {
                         throw new PersistenciaInventarioException(
                                 "Comilla doble sin escapar dentro de campo no entrecomillado en '"
                                 + ruta + "' (registro iniciado en línea " + lineaInicioRegistro
-                                + ", línea actual " + lineaActual + ")."
-                        );
+                                + ", línea actual " + lineaActual + ").");
                     } else if (caracterActual == SEPARADOR) {
                         campos.add(campoActual.toString());
                         campoActual.setLength(0);
@@ -552,8 +744,7 @@ public class GestorInventarioArchivo implements RepositorioProductos {
                         throw new PersistenciaInventarioException(
                                 "Comillas sin cerrar al final del archivo '" + ruta
                                 + "' (registro iniciado en línea " + lineaInicioRegistro
-                                + ", línea actual " + lineaActual + ")."
-                        );
+                                + ", línea actual " + lineaActual + ").");
                     }
                     campos.add(campoActual.toString());
                     return campos;
