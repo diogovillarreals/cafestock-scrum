@@ -7,6 +7,7 @@ package ec.edu.epn.cafestock.negocio;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  *
@@ -15,11 +16,20 @@ import org.junit.jupiter.api.Test;
 @DisplayName("HU-A5 - Cálculo de unidades de reposición")
 class CalculadoraReposicionTest {
 
-    // HU-A5-CP1
+// HU-A5-CP1
     @Test
-    @Disabled("Pendiente de implementación en la fase roja")
     @DisplayName("CP1 - Cálculo normal de reposición")
     void calculaUnidadesDeReposicionConValoresNormales() {
+
+        double promedioDiario = 14.0 / 7.0;
+
+        CalculadoraReposicion calculadora
+                = new CalculadoraReposicion();
+
+        int resultado = calculadora.unidadesAPedir(
+                promedioDiario, 5, 4);
+
+        assertEquals(6, resultado);
     }
 
     // HU-A5-CP4
