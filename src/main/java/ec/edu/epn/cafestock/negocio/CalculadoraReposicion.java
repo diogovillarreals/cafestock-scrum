@@ -17,6 +17,6 @@ public class CalculadoraReposicion {
 
         double demandaProyectada = promedioDiario * diasHastaPedido;
         double sugerencia = demandaProyectada - stockActual;
-        return (int) sugerencia;
+        return Math.max(0, (int) Math.ceil(sugerencia));
     }
 }
