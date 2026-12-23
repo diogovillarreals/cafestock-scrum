@@ -15,6 +15,8 @@ public class CalculadoraReposicion {
             int diasHastaPedido,
             int stockActual) {
 
-        return (int) (promedioDiario * diasHastaPedido - stockActual);
+        double demandaProyectada = promedioDiario * diasHastaPedido;
+        double sugerencia = demandaProyectada - stockActual;
+        return (int) sugerencia;
     }
 }
