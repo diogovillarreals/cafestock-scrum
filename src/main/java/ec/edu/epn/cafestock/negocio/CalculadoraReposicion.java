@@ -15,7 +15,6 @@ public class CalculadoraReposicion {
             int diasHastaPedido,
             int stockActual) {
 
-        // Pendiente de implementación en fase verde.
-        return 0;
+        return (int) (promedioDiario * diasHastaPedido - stockActual);
     }
 }
