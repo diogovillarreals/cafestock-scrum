@@ -16,7 +16,13 @@ public class CalculadoraReposicion {
             int stockActual) {
 
         double demandaProyectada = promedioDiario * diasHastaPedido;
-        double sugerencia = demandaProyectada - stockActual;
-        return Math.max(0, (int) Math.ceil(sugerencia));
+        double unidadesFaltantes = demandaProyectada - stockActual;
+
+        return redondearSinNegativos(unidadesFaltantes);
+    }
+
+    private int redondearSinNegativos(double unidadesFaltantes) {
+        int unidadesRedondeadas = (int) Math.ceil(unidadesFaltantes);
+        return Math.max(0, unidadesRedondeadas);
     }
 }
