@@ -8,7 +8,25 @@ public class CalculadoraVentasUltimos7Dias {
 
     public double calcularPromedioDiario(List<VentaRegistrada> ventas,
             String codigoProducto, LocalDate fechaReferencia) {
-        // HU-A5-CP2 y CP3: implementacion pendiente de la fase verde.
-        return 0.0;
+
+        LocalDate fechaInicial = fechaReferencia.minusDays(6);
+
+        int totalUnidadesVendidas = 0;
+
+        for (VentaRegistrada venta : ventas) {
+
+            boolean mismoProducto
+                    = venta.codigoProducto().equals(codigoProducto);
+
+            boolean dentroDelPeriodo
+                    = !venta.fechaVenta().isBefore(fechaInicial)
+                    && !venta.fechaVenta().isAfter(fechaReferencia);
+
+            if (mismoProducto && dentroDelPeriodo) {
+                totalUnidadesVendidas += venta.cantidad();
+            }
+        }
+
+        return totalUnidadesVendidas / 7.0;
     }
 }
