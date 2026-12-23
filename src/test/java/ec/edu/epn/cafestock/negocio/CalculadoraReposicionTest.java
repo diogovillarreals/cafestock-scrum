@@ -4,7 +4,6 @@
  */
 package ec.edu.epn.cafestock.negocio;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -31,24 +30,51 @@ class CalculadoraReposicionTest {
         assertEquals(6, resultado);
     }
 
-    // HU-A5-CP4
+        // HU-A5-CP4
     @Test
-    @Disabled("Pendiente de implementación en la fase roja")
     @DisplayName("CP4 - Redondeo hacia arriba")
     void redondeaLaSugerenciaHaciaArriba() {
+
+        double promedioDiario = 10.0 / 7.0;
+        int diasHastaPedido = 3;
+        int stockActual = 2;
+        CalculadoraReposicion calculadora = new CalculadoraReposicion();
+
+        int resultado = calculadora.unidadesAPedir(
+                promedioDiario, diasHastaPedido, stockActual);
+
+        assertEquals(3, resultado);
     }
 
     // HU-A5-CP5
     @Test
-    @Disabled("Pendiente de implementación en la fase roja")
     @DisplayName("CP5 - Stock suficiente")
     void sugiereCeroCuandoElStockEsSuficiente() {
+
+        double promedioDiario = 14.0 / 7.0;
+        int diasHastaPedido = 5;
+        int stockActual = 20;
+        CalculadoraReposicion calculadora = new CalculadoraReposicion();
+
+        int resultado = calculadora.unidadesAPedir(
+                promedioDiario, diasHastaPedido, stockActual);
+
+        assertEquals(0, resultado);
     }
 
     // HU-A5-CP6
     @Test
-    @Disabled("Pendiente de implementación en la fase roja")
     @DisplayName("CP6 - Sin ventas en el período")
     void sugiereCeroCuandoNoHayVentas() {
+
+        double promedioDiario = 0.0;
+        int diasHastaPedido = 5;
+        int stockActual = 4;
+        CalculadoraReposicion calculadora = new CalculadoraReposicion();
+
+        int resultado = calculadora.unidadesAPedir(
+                promedioDiario, diasHastaPedido, stockActual);
+
+        assertEquals(0, resultado);
     }
 }
