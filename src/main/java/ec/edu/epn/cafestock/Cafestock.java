@@ -5,11 +5,14 @@ import ec.edu.epn.cafestock.persistencia.GestorInventarioArchivo;
 import ec.edu.epn.cafestock.persistencia.GestorInventarioArchivo.PersistenciaInventarioException;
 import ec.edu.epn.cafestock.servicio.ServicioProductos;
 import ec.edu.epn.cafestock.servicio.ServicioReporteVentas;
+import ec.edu.epn.cafestock.servicio.ServicioReposicion;
 import ec.edu.epn.cafestock.vista.PanelProductos;
 import ec.edu.epn.cafestock.vista.PanelRegistroProducto;
 import ec.edu.epn.cafestock.vista.PanelRegistroVenta;
 import ec.edu.epn.cafestock.vista.PanelReporteVentas;
+import ec.edu.epn.cafestock.vista.PanelSugerenciaReposicion;
 import ec.edu.epn.cafestock.vista.VentanaPrincipal;
+import java.time.LocalDate;
 import java.util.List;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
@@ -97,10 +100,21 @@ public class Cafestock {
         PanelReporteVentas panelReporte = new PanelReporteVentas(
                 new ServicioReporteVentas(), repositorio::cargarVentas);
 
+        ServicioReposicion servicioReposicion = new ServicioReposicion();
+        PanelSugerenciaReposicion panelReposicion = new PanelSugerenciaReposicion();
+
+        panelReposicion.setAlCalcular(dias -> servicioReposicion.generarSugerencias(
+                servicio.listarProductos(),
+                repositorio.cargarVentas(),
+                dias,
+                LocalDate.now()
+        ));
+
         VentanaPrincipal ventana = new VentanaPrincipal(
                 panelRegistro,
                 panelRegistroVenta,
                 panelReporte,
+                panelReposicion,
                 panelProductos
         );
         
