@@ -1,0 +1,315 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
+ */
+package ec.edu.epn.cafestock.vista;
+
+import ec.edu.epn.cafestock.modelo.SugerenciaReposicion;
+import ec.edu.epn.cafestock.persistencia.GestorInventarioArchivo.PersistenciaInventarioException;
+import ec.edu.epn.cafestock.validacion.ValidarCampos;
+import ec.edu.epn.cafestock.validacion.ValidadorDiasPedido;
+import java.text.NumberFormat;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.function.IntFunction;
+import javax.swing.JOptionPane;
+import javax.swing.SwingConstants;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+
+public class PanelSugerenciaReposicion extends javax.swing.JPanel {
+
+    private IntFunction<List<SugerenciaReposicion>> alCalcular;
+
+    public PanelSugerenciaReposicion() {
+        initComponents();
+        configurarTabla();
+        lblDias.setLabelFor(txtDiasHastaPedido);
+        btnCalcular.addActionListener(e -> consultar());
+        txtDiasHastaPedido.addActionListener(e -> consultar());
+        btnLimpiar.addActionListener(e -> limpiarConsulta());
+    }
+
+    /**
+     * Punto de conexión con la lógica de reposición.
+     * El integrador proporciona las sugerencias para los días validados.
+     */
+    public void setAlCalcular(IntFunction<List<SugerenciaReposicion>> alCalcular) {
+        this.alCalcular = Objects.requireNonNull(alCalcular);
+    }
+
+    private void configurarTabla() {
+        int[] anchos = {64, 135, 85, 115, 145};
+        for (int i = 0; i < anchos.length; i++) {
+            tblSugerencias.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
+        }
+
+        NumberFormat formato = NumberFormat.getNumberInstance(Locale.forLanguageTag("es-EC"));
+        formato.setMinimumFractionDigits(2);
+        formato.setMaximumFractionDigits(2);
+        DefaultTableCellRenderer promedio = new DefaultTableCellRenderer() {
+            @Override
+            protected void setValue(Object valor) {
+                setText(valor instanceof Number ? formato.format(valor) : "");
+            }
+        };
+        promedio.setHorizontalAlignment(SwingConstants.RIGHT);
+        tblSugerencias.getColumnModel().getColumn(3).setCellRenderer(promedio);
+    }
+
+    private int leerDias() {
+        String texto = ValidarCampos.validarObligatorio(
+                txtDiasHastaPedido.getText(), "Días hasta el próximo pedido");
+        int dias;
+        try {
+            dias = Integer.parseInt(texto);
+        } catch (NumberFormatException error) {
+            throw new IllegalArgumentException(
+                    "Ingresa un número entero de días entre 1 y 30.");
+        }
+        return ValidadorDiasPedido.validar(dias);
+    }
+
+    private void consultar() {
+        limpiarResultados();
+
+        try {
+            int dias = leerDias();
+            if (alCalcular == null) {
+                mostrarMensaje("La consulta de reposición aún no está configurada.",
+                        JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+            List<SugerenciaReposicion> sugerencias = alCalcular.apply(dias);
+            mostrarSugerencias(sugerencias);
+
+            if (sugerencias.isEmpty()) {
+                mostrarMensaje("No hay productos registrados.",
+                        JOptionPane.INFORMATION_MESSAGE);
+            }
+        } catch (IllegalArgumentException error) {
+            mostrarMensaje(error.getMessage(), JOptionPane.WARNING_MESSAGE);
+        } catch (PersistenciaInventarioException error) {
+            mostrarMensaje("No se pudieron cargar los datos.\n" + error.getMessage(),
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void mostrarSugerencias(List<SugerenciaReposicion> sugerencias) {
+        DefaultTableModel modelo = (DefaultTableModel) tblSugerencias.getModel();
+        for (SugerenciaReposicion sugerencia : sugerencias) {
+            modelo.addRow(new Object[]{
+                sugerencia.codigoProducto(), sugerencia.nombreProducto(),
+                sugerencia.stockActual(), sugerencia.promedioDiario(),
+                sugerencia.unidadesAPedir()
+            });
+        }
+    }
+
+    private void limpiarConsulta() {
+        txtDiasHastaPedido.setText("");
+        limpiarResultados();
+        txtDiasHastaPedido.requestFocusInWindow();
+    }
+
+    private void limpiarResultados() {
+        DefaultTableModel modelo = (DefaultTableModel) tblSugerencias.getModel();
+        modelo.setRowCount(0);
+    }
+
+    void mostrarMensaje(String mensaje, int tipo) {
+        JOptionPane.showMessageDialog(this, mensaje, "Sugerencia de reposición", tipo);
+    }
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jPanel1 = new javax.swing.JPanel();
+        jPanel2 = new javax.swing.JPanel();
+        lblEncabezado = new javax.swing.JLabel();
+        lblTitulo = new javax.swing.JLabel();
+        lblSubtitulo = new javax.swing.JLabel();
+        jSeparator1 = new javax.swing.JSeparator();
+        lblDias = new javax.swing.JLabel();
+        txtDiasHastaPedido = new javax.swing.JTextField();
+        btnLimpiar = new javax.swing.JButton();
+        btnCalcular = new javax.swing.JButton();
+        lblSugerencias = new javax.swing.JLabel();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        tblSugerencias = new javax.swing.JTable();
+
+        jPanel1.setBackground(new java.awt.Color(250, 248, 245));
+
+        jPanel2.setBackground(new java.awt.Color(255, 255, 255));
+        jPanel2.setBorder(new javax.swing.border.LineBorder(new java.awt.Color(232, 223, 216), 1, true));
+        jPanel2.setPreferredSize(new java.awt.Dimension(600, 460));
+
+        lblEncabezado.setBackground(new java.awt.Color(252, 236, 228));
+        lblEncabezado.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
+        lblEncabezado.setForeground(new java.awt.Color(84, 53, 28));
+        lblEncabezado.setText("• CaféStock • Reposición");
+        lblEncabezado.setOpaque(true);
+
+        lblTitulo.setFont(new java.awt.Font("SansSerif", 1, 24)); // NOI18N
+        lblTitulo.setForeground(new java.awt.Color(35, 23, 16));
+        lblTitulo.setText("Sugerencia de reposición");
+
+        lblSubtitulo.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
+        lblSubtitulo.setForeground(new java.awt.Color(153, 153, 153));
+        lblSubtitulo.setText("Ingresa los días que faltan para tu próximo pedido.");
+
+        jSeparator1.setForeground(new java.awt.Color(242, 236, 231));
+
+        lblDias.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
+        lblDias.setForeground(new java.awt.Color(84, 53, 28));
+        lblDias.setText("Días hasta el próximo pedido (1 a 30)");
+
+        txtDiasHastaPedido.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
+
+        btnLimpiar.setBackground(new java.awt.Color(238, 218, 201));
+        btnLimpiar.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        btnLimpiar.setForeground(new java.awt.Color(35, 23, 16));
+        btnLimpiar.setText("Limpiar");
+        btnLimpiar.setOpaque(true);
+
+        btnCalcular.setBackground(new java.awt.Color(238, 218, 201));
+        btnCalcular.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
+        btnCalcular.setForeground(new java.awt.Color(35, 23, 16));
+        btnCalcular.setText("Calcular sugerencia");
+        btnCalcular.setOpaque(true);
+
+        lblSugerencias.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
+        lblSugerencias.setForeground(new java.awt.Color(84, 53, 28));
+        lblSugerencias.setText("Sugerencias por producto");
+
+        tblSugerencias.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Código", "Producto", "Stock actual", "Promedio diario", "Unidades a pedir"
+            }
+        ) {
+            Class[] types = new Class [] {
+                java.lang.String.class, java.lang.String.class, java.lang.Integer.class,
+                java.lang.Double.class, java.lang.Integer.class
+            };
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false
+            };
+
+            public Class getColumnClass(int columnIndex) {
+                return types [columnIndex];
+            }
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        jScrollPane1.setViewportView(tblSugerencias);
+
+        javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
+        jPanel2.setLayout(jPanel2Layout);
+        jPanel2Layout.setHorizontalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGap(27, 27, 27)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addComponent(lblEncabezado)
+                    .addComponent(lblTitulo)
+                    .addComponent(lblSubtitulo)
+                    .addComponent(jSeparator1, javax.swing.GroupLayout.PREFERRED_SIZE, 544, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(lblDias)
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addComponent(txtDiasHastaPedido, javax.swing.GroupLayout.PREFERRED_SIZE, 180, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(btnLimpiar)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(btnCalcular))
+                    .addComponent(lblSugerencias)
+                    .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 544, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(27, 27, 27))
+        );
+        jPanel2Layout.setVerticalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGap(20, 20, 20)
+                .addComponent(lblEncabezado)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(lblTitulo)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(lblSubtitulo)
+                .addGap(16, 16, 16)
+                .addComponent(jSeparator1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(lblDias)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(txtDiasHastaPedido, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnLimpiar, javax.swing.GroupLayout.PREFERRED_SIZE, 33, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnCalcular, javax.swing.GroupLayout.PREFERRED_SIZE, 33, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(24, 24, 24)
+                .addComponent(lblSugerencias)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(22, Short.MAX_VALUE))
+        );
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGap(68, 68, 68)
+                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(76, Short.MAX_VALUE))
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                .addContainerGap(40, Short.MAX_VALUE)
+                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(28, 28, 28))
+        );
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
+        this.setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addGap(0, 0, Short.MAX_VALUE)
+                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 0, Short.MAX_VALUE))
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addGap(0, 0, Short.MAX_VALUE)
+                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 0, Short.MAX_VALUE))
+        );
+    }// </editor-fold>//GEN-END:initComponents
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnCalcular;
+    private javax.swing.JButton btnLimpiar;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel2;
+    private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JSeparator jSeparator1;
+    private javax.swing.JLabel lblDias;
+    private javax.swing.JLabel lblEncabezado;
+    private javax.swing.JLabel lblSubtitulo;
+    private javax.swing.JLabel lblSugerencias;
+    private javax.swing.JLabel lblTitulo;
+    private javax.swing.JTable tblSugerencias;
+    private javax.swing.JTextField txtDiasHastaPedido;
+    // End of variables declaration//GEN-END:variables
+}
