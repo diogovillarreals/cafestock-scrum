@@ -12,19 +12,22 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.DisplayName;
 
+@DisplayName("HU-A5 - Integración de la lógica de reposición")
 class IntegracionReposicionTest {
 
     private static final LocalDate HOY = LocalDate.of(2026, 12, 10);
-    private static final Producto CAFE =
-            new Producto("CAF-01", "Café", BigDecimal.ONE, 4, 1);
-    private static final Producto TE =
-            new Producto("TE-01", "Té", BigDecimal.ONE, 2, 1);
+    private static final Producto CAFE
+            = new Producto("CAF-01", "Café", BigDecimal.ONE, 4, 1);
+    private static final Producto TE
+            = new Producto("TE-01", "Té", BigDecimal.ONE, 2, 1);
 
     private final ServicioReposicion servicio = new ServicioReposicion();
 
     // CP1, CP2 y CP3. Del 4 al 10 de diciembre, incluidos ambos días.
     @Test
+    @DisplayName("CP1, CP2 y CP3 - Calcula cada producto con ventas de los últimos 7 días")
     void calculaCadaProductoConLasVentasDeLosUltimosSieteDias() {
         List<VentaRegistrada> ventas = List.of(
                 venta(1, 3, CAFE, 70),
@@ -44,6 +47,7 @@ class IntegracionReposicionTest {
 
     // CP4
     @Test
+    @DisplayName("CP4 - Redondea hacia arriba sin redondear antes el promedio")
     void redondeaHaciaArribaSinRedondearAntesElPromedio() {
         var resultado = servicio.generarSugerencias(
                 List.of(TE), List.of(venta(1, 10, TE, 10)), 3, HOY);
@@ -55,6 +59,7 @@ class IntegracionReposicionTest {
 
     // CP5
     @Test
+    @DisplayName("CP5 - Sugiere cero si el stock cubre la demanda")
     void sugiereCeroSiElStockCubreLaDemanda() {
         var resultado = servicio.generarSugerencias(
                 List.of(CAFE), List.of(venta(1, 9, CAFE, 7)), 3, HOY);
@@ -66,6 +71,7 @@ class IntegracionReposicionTest {
 
     // CP6
     @Test
+    @DisplayName("CP6 - Incluye los productos sin ventas con sugerencia cero")
     void incluyeLosProductosSinVentasConSugerenciaCero() {
         var resultado = servicio.generarSugerencias(
                 List.of(CAFE), List.of(), 5, HOY);
@@ -78,6 +84,7 @@ class IntegracionReposicionTest {
     // CP7 y CP8
     @ParameterizedTest
     @ValueSource(ints = {1, 30})
+    @DisplayName("CP7 y CP8 - Acepta los límites de días permitidos (1 y 30)")
     void aceptaLosLimitesDeDias(int dias) {
         var resultado = servicio.generarSugerencias(
                 List.of(TE), List.of(venta(1, 10, TE, 21)), dias, HOY);
@@ -89,6 +96,7 @@ class IntegracionReposicionTest {
     // CP9, CP10 y CP11
     @ParameterizedTest
     @ValueSource(ints = {0, 31, -2})
+    @DisplayName("CP9, CP10 y CP11 - Rechaza días inválidos incluso sin productos")
     void rechazaDiasInvalidosInclusoSinProductos(int dias) {
         assertThrows(IllegalArgumentException.class,
                 () -> servicio.generarSugerencias(List.of(), List.of(), dias, HOY));
