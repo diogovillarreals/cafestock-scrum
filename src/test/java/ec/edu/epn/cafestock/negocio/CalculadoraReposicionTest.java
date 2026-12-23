@@ -22,12 +22,11 @@ class CalculadoraReposicionTest {
     void calculaUnidadesDeReposicionConValoresNormales() {
 
         double promedioDiario = 14.0 / 7.0;
-
-        CalculadoraReposicion calculadora
-                = new CalculadoraReposicion();
-
-        int resultado = calculadora.unidadesAPedir(
-                promedioDiario, 5, 4);
+        int diasHastaPedido = 5;
+        int stockActual = 4;
+        CalculadoraReposicion calculadora = new CalculadoraReposicion();
+        
+        int resultado = calculadora.unidadesAPedir(promedioDiario, diasHastaPedido, stockActual);
 
         assertEquals(6, resultado);
     }
