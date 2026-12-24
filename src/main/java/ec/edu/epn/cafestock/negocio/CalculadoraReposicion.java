@@ -15,15 +15,11 @@ public class CalculadoraReposicion {
             int diasHastaPedido,
             int stockActual) {
 
-        double demandaProyectada = promedioDiario * diasHastaPedido;
-        double unidadesFaltantes = demandaProyectada - stockActual;
+        int vendidasEn7Dias = Math.toIntExact(
+                Math.round(promedioDiario * 7.0));
 
-        return redondearSinNegativos(unidadesFaltantes);
-    }
-
-    private int redondearSinNegativos(double unidadesFaltantes) {
-        int unidadesRedondeadas = (int) Math.ceil(unidadesFaltantes);
-        return Math.max(0, unidadesRedondeadas);
+        return unidadesAPedirDesdeTotalSemanal(
+                vendidasEn7Dias, diasHastaPedido, stockActual);
     }
 
     public int unidadesAPedirDesdeTotalSemanal(int vendidasEn7Dias, int diasHastaPedido, int stockActual) {
