@@ -229,7 +229,7 @@ public class PanelReporteVentas extends javax.swing.JPanel {
 
             },
             new String [] {
-                "Código", "Producto", "Unidades vendidas"
+                "ID", "Producto", "Unidades vendidas"
             }
         ) {
             Class[] types = new Class [] {

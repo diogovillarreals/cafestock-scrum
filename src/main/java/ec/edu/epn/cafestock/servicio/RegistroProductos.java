@@ -1,11 +1,12 @@
 package ec.edu.epn.cafestock.servicio;
 
+import ec.edu.epn.cafestock.modelo.IdProducto;
 import ec.edu.epn.cafestock.modelo.Producto;
 import ec.edu.epn.cafestock.persistencia.RepositorioProductos;
 import ec.edu.epn.cafestock.validacion.ValidarCampos;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 public class RegistroProductos {
@@ -20,21 +21,34 @@ public class RegistroProductos {
         return gestorInventario.conBloqueoDeEscritura(() -> registrarProducto(producto));
     }
 
-    private List<Producto> registrarProducto(Producto producto) {
-        String codigo = ValidarCampos.validarObligatorio(producto.getCodigo(), "Código");
-        String codigoNormalizado = codigo.toUpperCase(Locale.ROOT);
-        List<Producto> productos = new ArrayList<>(gestorInventario.cargar());
+    public String siguienteId() {
+        return IdProducto.siguiente(gestorInventario.cargar());
+    }
 
-        for (Producto registrado : productos) {
-            String codigoRegistrado = registrado.getCodigo().strip().toUpperCase(Locale.ROOT);
-            if (codigoNormalizado.equals(codigoRegistrado)) {
-                throw new IllegalArgumentException("El código " + codigo + " ya existe.");
+    private List<Producto> registrarProducto(Producto producto) {
+        List<Producto> productos = new ArrayList<>(gestorInventario.cargar());
+        String nombre = validarNombreUnico(productos, producto.getNombre(), null);
+
+        // El ID del formulario es una vista previa. El definitivo se asigna bajo el bloqueo.
+        productos.add(new Producto(IdProducto.siguiente(productos), nombre, producto.getPrecio(),
+                producto.getStockActual(), producto.getStockMinimo()));
+        gestorInventario.guardar(productos);
+        return List.copyOf(productos);
+    }
+
+    static String validarNombreUnico(List<Producto> productos, String nombre, String idEditado) {
+        String limpio = limpiarNombre(nombre);
+        for (Producto existente : productos) {
+            if (!existente.getCodigo().equals(idEditado)
+                    && limpiarNombre(existente.getNombre()).equalsIgnoreCase(limpio)) {
+                throw new IllegalArgumentException("Ya existe un producto registrado con ese nombre.");
             }
         }
+        return limpio;
+    }
 
-        productos.add(producto);
-        gestorInventario.guardar(productos);
-
-        return List.copyOf(productos);
+    private static String limpiarNombre(String nombre) {
+        String texto = nombre == null ? "" : nombre.replaceAll("(?U)\\s+", " ");
+        return Normalizer.normalize(ValidarCampos.validarObligatorio(texto, "Nombre"), Normalizer.Form.NFC);
     }
 }

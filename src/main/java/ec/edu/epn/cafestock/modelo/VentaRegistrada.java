@@ -15,7 +15,7 @@ public record VentaRegistrada(long numero, LocalDate fechaVenta, String codigoPr
         }
         if (codigoProducto == null || codigoProducto.isBlank()
                 || nombreProducto == null || nombreProducto.isBlank()) {
-            throw new IllegalArgumentException("Indica el código y el nombre del producto vendido.");
+            throw new IllegalArgumentException("Indica el ID y el nombre del producto vendido.");
         }
     }
 }

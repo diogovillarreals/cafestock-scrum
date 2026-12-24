@@ -16,18 +16,19 @@ public class PruebaPanelRegistroProducto {
    public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             
-            Set<String> codigosRegistrados = new HashSet<>();
+            Set<String> nombres = new HashSet<>();
 
-            PanelRegistroProducto panel = new PanelRegistroProducto((Producto producto) -> {
-                String codigoNormalizado = producto.getCodigo().toUpperCase();
-                if (!codigosRegistrados.add(codigoNormalizado)) {
+            PanelRegistroProducto panel = new PanelRegistroProducto(
+                    () -> String.format("%04d", nombres.size() + 1), (Producto producto) -> {
+                String nombreNormalizado = producto.getNombre().strip().replaceAll("\\s+", " ").toUpperCase(java.util.Locale.ROOT);
+                if (!nombres.add(nombreNormalizado)) {
                     throw new IllegalArgumentException(
-                            "El código " + producto.getCodigo() + " ya existe."
+                            "Ya existe un producto registrado con ese nombre."
                     );
                 }
 
                 System.out.println("Producto validado y enviado:");
-                System.out.println("  Código: " + producto.getCodigo());
+                System.out.println("  ID: " + producto.getCodigo());
                 System.out.println("  Nombre: " + producto.getNombre());
                 System.out.println("  Precio: $" + producto.getPrecio());
                 System.out.println("  Stock actual: " + producto.getStockActual());

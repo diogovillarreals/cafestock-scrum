@@ -33,6 +33,7 @@ public class Cafestock {
         PanelProductos panelProductos = new PanelProductos();
 
         try {
+            repositorio.migrarIdentificadores();
             panelProductos.mostrarProductos(
                     servicio.listarProductos()
             );
@@ -53,9 +54,9 @@ public class Cafestock {
             try {
                 productosActualizados =
                         servicio.actualizarProducto(productoEditado);
-            } catch (RuntimeException error) {
+            } catch (PersistenciaInventarioException error) {
                 throw new IllegalStateException(
-                        "No se pudo guardar los cambios del producto.\n"
+                        "No se pudieron guardar los cambios del producto.\n"
                                 + error.getMessage(),
                         error
                 );
@@ -67,7 +68,7 @@ public class Cafestock {
         });
 
         PanelRegistroProducto panelRegistro =
-                new PanelRegistroProducto(producto -> {
+                new PanelRegistroProducto(servicio::siguienteId, producto -> {
 
                     List<Producto> productosActualizados;
 

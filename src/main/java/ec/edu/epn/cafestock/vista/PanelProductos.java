@@ -165,7 +165,7 @@ public class PanelProductos extends javax.swing.JPanel {
 
         lblCodigoNombre.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
         lblCodigoNombre.setForeground(new java.awt.Color(35, 23, 16));
-        lblCodigoNombre.setText("Código o nombre: ");
+        lblCodigoNombre.setText("ID o nombre: ");
         panelSuperior.add(lblCodigoNombre, java.awt.BorderLayout.LINE_START);
 
         txtBusqueda.setFont(new java.awt.Font("SansSerif", 0, 13)); // NOI18N
