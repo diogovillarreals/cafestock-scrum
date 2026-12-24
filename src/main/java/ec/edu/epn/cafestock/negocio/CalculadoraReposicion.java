@@ -25,4 +25,10 @@ public class CalculadoraReposicion {
         int unidadesRedondeadas = (int) Math.ceil(unidadesFaltantes);
         return Math.max(0, unidadesRedondeadas);
     }
+
+    public int unidadesAPedirDesdeTotalSemanal(int vendidasEn7Dias, int diasHastaPedido, int stockActual) {
+        long demanda = (long) vendidasEn7Dias * diasHastaPedido;
+        long faltante = demanda - 7L * stockActual;
+        return Math.toIntExact((Math.max(0L, faltante) + 6L) / 7L);
+    }
 }
