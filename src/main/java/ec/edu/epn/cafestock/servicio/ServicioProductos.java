@@ -29,6 +29,10 @@ public class ServicioProductos {
         return List.copyOf(repositorio.cargar());
     }
 
+    public String siguienteId() {
+        return registro.siguienteId();
+    }
+
     public List<Producto> registrarProducto(Producto producto) {
         Objects.requireNonNull(
                 producto,
@@ -49,11 +53,7 @@ public class ServicioProductos {
     }
 
     String codigo = ValidarCampos.validarObligatorio(
-            editado.getCodigo(), "Código"
-    );
-
-    String nombre = ValidarCampos.validarObligatorio(
-            editado.getNombre(), "Nombre"
+            editado.getCodigo(), "ID"
     );
 
     BigDecimal precio = ValidarCampos.validarPrecio(
@@ -94,6 +94,7 @@ public class ServicioProductos {
     }
 
     Producto original = productos.get(posicion);
+    String nombre = RegistroProductos.validarNombreUnico(productos, editado.getNombre(), original.getCodigo());
 
     Producto actualizado = new Producto(
             original.getCodigo(),

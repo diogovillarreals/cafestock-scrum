@@ -4,10 +4,12 @@
  */
 package ec.edu.epn.cafestock.vista;
 import ec.edu.epn.cafestock.modelo.Producto;
+import ec.edu.epn.cafestock.persistencia.GestorInventarioArchivo.PersistenciaInventarioException;
 import ec.edu.epn.cafestock.validacion.ValidarCampos;
 import java.math.BigDecimal;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javax.swing.JOptionPane;
 
 /**
@@ -16,17 +18,35 @@ import javax.swing.JOptionPane;
  */
 public class PanelRegistroProducto extends javax.swing.JPanel {
     private Consumer<Producto> alGuardar;
+    private Supplier<String> siguienteId;
 
     public PanelRegistroProducto() {
         initComponents();
     }
 
-    public PanelRegistroProducto(Consumer<Producto> alGuardar) {
+    public PanelRegistroProducto(Supplier<String> siguienteId, Consumer<Producto> alGuardar) {
+        this.siguienteId = Objects.requireNonNull(siguienteId);
         this.alGuardar = Objects.requireNonNull(
                 alGuardar,
                 "La acción alGuardar no puede ser nula."
         );
         initComponents();
+        actualizarId();
+    }
+
+    public void actualizarId() {
+        if (siguienteId == null) {
+            return;
+        }
+        try {
+            TxtCodigo.setText(siguienteId.get());
+            btnGuardar.setEnabled(true);
+        } catch (PersistenciaInventarioException error) {
+            TxtCodigo.setText("");
+            btnGuardar.setEnabled(false);
+            JOptionPane.showMessageDialog(this, error.getMessage(),
+                    "No se pudo obtener el ID", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     /**
@@ -89,7 +109,7 @@ public class PanelRegistroProducto extends javax.swing.JPanel {
 
         LabelCodigo1.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
         LabelCodigo1.setForeground(new java.awt.Color(84, 53, 28));
-        LabelCodigo1.setText("Código");
+        LabelCodigo1.setText("ID");
 
         LabelNombre1.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
         LabelNombre1.setForeground(new java.awt.Color(84, 53, 28));
@@ -106,6 +126,10 @@ public class PanelRegistroProducto extends javax.swing.JPanel {
         LabelStockMinimo1.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
         LabelStockMinimo1.setForeground(new java.awt.Color(84, 53, 28));
         LabelStockMinimo1.setText("Stock mínimo");
+
+        TxtCodigo.setEditable(false);
+        TxtCodigo.setBackground(new java.awt.Color(240, 240, 240));
+        TxtCodigo.setFocusable(false);
 
         jSeparator2.setForeground(new java.awt.Color(242, 236, 231));
 
@@ -245,7 +269,7 @@ public class PanelRegistroProducto extends javax.swing.JPanel {
     
     private void guardarProducto() {
         try {
-            String codigo = ValidarCampos.validarObligatorio(TxtCodigo.getText(), "Código");
+            String codigo = ValidarCampos.validarObligatorio(TxtCodigo.getText(), "ID");
             String nombre = ValidarCampos.validarObligatorio(TxtNombre.getText(), "Nombre");
             BigDecimal precio = ValidarCampos.validarPrecio(TxtPrecio.getText());
             int stockActual = ValidarCampos.validarStock(TxtStockActual.getText(), "Stock actual");
@@ -292,12 +316,12 @@ public class PanelRegistroProducto extends javax.swing.JPanel {
     }
     
     public void limpiarCampos() {
-        TxtCodigo.setText("");
+        actualizarId();
         TxtNombre.setText("");
         TxtPrecio.setText("");
         TxtStockActual.setText("");
         TxtStockMinimo.setText("");
-        TxtCodigo.requestFocusInWindow();
+        TxtNombre.requestFocusInWindow();
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

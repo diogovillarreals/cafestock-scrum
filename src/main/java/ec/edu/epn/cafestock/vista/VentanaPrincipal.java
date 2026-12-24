@@ -56,7 +56,9 @@ public class VentanaPrincipal extends JFrame {
         pestanas.addTab("Reporte de ventas", crearPestana(panelReporte, crema));
         pestanas.addTab("Sugerencia de reposición", crearPestana(panelReposicion, crema));
         pestanas.addChangeListener(e -> {
-            if (pestanas.getSelectedComponent() == registroVenta) {
+            if (pestanas.getSelectedComponent() == registroProducto) {
+                panelRegistro.actualizarId();
+            } else if (pestanas.getSelectedComponent() == registroVenta) {
                 panelRegistroVenta.refrescarProductos();
             }
         });

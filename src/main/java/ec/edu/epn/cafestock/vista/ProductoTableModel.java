@@ -8,7 +8,7 @@ import javax.swing.table.AbstractTableModel;
 public class ProductoTableModel extends AbstractTableModel {
 
     private final String[] columnas = {
-        "Código",
+        "ID",
         "Nombre",
         "Precio (USD)",
         "Stock actual",

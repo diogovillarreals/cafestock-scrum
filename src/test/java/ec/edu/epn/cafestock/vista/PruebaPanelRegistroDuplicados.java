@@ -26,20 +26,20 @@ public class PruebaPanelRegistroDuplicados {
     }
 
     private static void mostrarFormulario(RegistroProductos registro) {
-        String[] columnas = {"Código", "Nombre", "Precio", "Stock actual", "Stock mínimo"};
+        String[] columnas = {"ID", "Nombre", "Precio", "Stock actual", "Stock mínimo"};
         DefaultTableModel modelo = new DefaultTableModel(columnas, 0);
         JTable tabla = new JTable(modelo);
         tabla.setDefaultEditor(Object.class, null);
         JScrollPane tablaPrueba = new JScrollPane(tabla);
         tablaPrueba.setPreferredSize(new Dimension(600, 130));
 
-        PanelRegistroProducto panel = new PanelRegistroProducto(producto -> {
+        PanelRegistroProducto panel = new PanelRegistroProducto(registro::siguienteId, producto -> {
             registro.registrar(producto);
             modelo.addRow(new Object[]{producto.getCodigo(), producto.getNombre(), producto.getPrecio(),
                 producto.getStockActual(), producto.getStockMinimo()});
         });
 
-        JFrame ventana = new JFrame("HU-A1: prueba de códigos duplicados");
+        JFrame ventana = new JFrame("HU-A1: prueba de nombres duplicados");
         ventana.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         ventana.add(panel, BorderLayout.CENTER);
         ventana.add(tablaPrueba, BorderLayout.SOUTH);

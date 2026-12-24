@@ -163,7 +163,7 @@ public class DialogoEditarProducto extends javax.swing.JDialog {
 
         TxtFieldCodigo.setEditable(false);
         TxtFieldCodigo.setBackground(new java.awt.Color(242, 236, 231));
-        TxtFieldCodigo.setText("Código");
+        TxtFieldCodigo.setText("ID");
         TxtFieldCodigo.addActionListener(this::TxtFieldCodigoActionPerformed);
 
         TxtFieldPrecio.setText("Precio");
@@ -201,7 +201,7 @@ public class DialogoEditarProducto extends javax.swing.JDialog {
 
         LabelCodigo1.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
         LabelCodigo1.setForeground(new java.awt.Color(84, 53, 28));
-        LabelCodigo1.setText("Código");
+        LabelCodigo1.setText("ID");
 
         TxtFieldNombre.setText("Nombre");
 

@@ -4,6 +4,7 @@
  */
 package ec.edu.epn.cafestock.persistencia;
 
+import ec.edu.epn.cafestock.modelo.IdProducto;
 import ec.edu.epn.cafestock.modelo.Producto;
 import ec.edu.epn.cafestock.modelo.Venta;
 import ec.edu.epn.cafestock.modelo.VentaRegistrada;
@@ -147,6 +148,46 @@ public class GestorInventarioArchivo implements RepositorioProductos {
                 return List.copyOf(leerVentasDesdeArchivo(rutaVentas));
             }
             return List.of();
+        });
+    }
+
+    /** Convierte el inventario anterior y su historial juntos, una sola vez al abrir. */
+    public void migrarIdentificadores() {
+        conBloqueoDeEscritura(() -> {
+            List<Producto> originales = cargar();
+            Map<String, String> ids = new LinkedHashMap<>();
+            boolean hayCambios = false;
+            String siguiente = IdProducto.siguiente(originales);
+            List<Producto> nuevos = new ArrayList<>();
+            for (Producto producto : originales) {
+                String anterior = producto.getCodigo();
+                String id = anterior;
+                if (!IdProducto.esSecuencial(anterior)) {
+                    hayCambios = true;
+                    id = siguiente;
+                    siguiente = IdProducto.incrementar(id);
+                }
+                if (ids.putIfAbsent(anterior, id) != null) {
+                    throw new PersistenciaInventarioException("ID de producto repetido: " + anterior);
+                }
+                nuevos.add(new Producto(id, producto.getNombre(), producto.getPrecio(),
+                        producto.getStockActual(), producto.getStockMinimo()));
+            }
+            if (!hayCambios) {
+                return null;
+            }
+            List<VentaRegistrada> ventas = new ArrayList<>();
+            for (VentaRegistrada venta : cargarVentas()) {
+                String id = ids.get(venta.codigoProducto());
+                if (id == null) {
+                    throw new PersistenciaInventarioException(
+                            "La venta " + venta.numero() + " no tiene un producto asociado.");
+                }
+                ventas.add(new VentaRegistrada(venta.numero(), venta.fechaVenta(), id,
+                        venta.nombreProducto(), venta.cantidad(), venta.total()));
+            }
+            guardarAmbosConRecuperacion(nuevos, ventas);
+            return null;
         });
     }
 
@@ -412,7 +453,7 @@ public class GestorInventarioArchivo implements RepositorioProductos {
                     "No se puede guardar un producto nulo en '" + rutaArchivo + "' (elemento #" + posicion + ").");
         }
         try {
-            ValidarCampos.validarObligatorio(producto.getCodigo(), "Código");
+            ValidarCampos.validarObligatorio(producto.getCodigo(), "ID");
             ValidarCampos.validarObligatorio(producto.getNombre(), "Nombre");
         } catch (IllegalArgumentException ex) {
             throw new PersistenciaInventarioException(
@@ -496,7 +537,7 @@ public class GestorInventarioArchivo implements RepositorioProductos {
         String codigo;
         String nombre;
         try {
-            codigo = ValidarCampos.validarObligatorio(codigoRaw, "Código (campo 1)");
+            codigo = ValidarCampos.validarObligatorio(codigoRaw, "ID (campo 1)");
             nombre = ValidarCampos.validarObligatorio(nombreRaw, "Nombre (campo 2)");
         } catch (IllegalArgumentException ex) {
             throw new PersistenciaInventarioException(

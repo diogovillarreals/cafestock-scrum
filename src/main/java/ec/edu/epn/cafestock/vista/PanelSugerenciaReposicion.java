@@ -194,7 +194,7 @@ public class PanelSugerenciaReposicion extends javax.swing.JPanel {
 
             },
             new String [] {
-                "Código", "Producto", "Stock actual", "Promedio diario", "Unidades a pedir"
+                "ID", "Producto", "Stock actual", "Promedio diario", "Unidades a pedir"
             }
         ) {
             Class[] types = new Class [] {
