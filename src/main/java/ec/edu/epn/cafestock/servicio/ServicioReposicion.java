@@ -12,11 +12,11 @@ import java.util.List;
 
 public class ServicioReposicion {
 
-    private final CalculadoraVentasUltimos7Dias calculadoraVentas =
-            new CalculadoraVentasUltimos7Dias();
+    private final CalculadoraVentasUltimos7Dias calculadoraVentas
+            = new CalculadoraVentasUltimos7Dias();
 
-    private final CalculadoraReposicion calculadoraReposicion =
-            new CalculadoraReposicion();
+    private final CalculadoraReposicion calculadoraReposicion
+            = new CalculadoraReposicion();
 
     public List<SugerenciaReposicion> generarSugerencias(
             List<Producto> productos, List<VentaRegistrada> ventas,
@@ -28,11 +28,13 @@ public class ServicioReposicion {
 
         for (Producto producto : productos) {
 
-            double promedio = calculadoraVentas.calcularPromedioDiario(
+            int totalSemanal = calculadoraVentas.calcularTotalVendido(
                     ventas, producto.getCodigo(), fechaReferencia);
 
-            int unidades = calculadoraReposicion.unidadesAPedir(
-                    promedio, dias, producto.getStockActual());
+            double promedio = totalSemanal / 7.0;
+
+            int unidades = calculadoraReposicion.unidadesAPedirDesdeTotalSemanal(
+                    totalSemanal, dias, producto.getStockActual());
 
             sugerencias.add(new SugerenciaReposicion(
                     producto.getCodigo(), producto.getNombre(),

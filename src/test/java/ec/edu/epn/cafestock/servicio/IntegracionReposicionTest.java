@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @DisplayName("HU-A5 - Integración de la lógica de reposición")
 class IntegracionReposicionTest {
@@ -107,5 +108,17 @@ class IntegracionReposicionTest {
         return new VentaRegistrada(numero, HOY.withDayOfMonth(dia),
                 producto.getCodigo(), producto.getNombre(), cantidad,
                 producto.getPrecio().multiply(BigDecimal.valueOf(cantidad)));
+    }
+    
+    @ParameterizedTest
+    @CsvSource({"4, 25", "29, 0"})
+    @DisplayName("CP4 y CP5 - No suma unidad extra por error de punto flotante (29 ventas en 7 días)")
+    void noSumaUnidadExtraConVeintinueveVentasEnSieteDias(int stockActual, int esperado) {
+        Producto producto = new Producto("CAF-900", "Café prueba", BigDecimal.ONE, stockActual, 1);
+
+        var resultado = servicio.generarSugerencias(
+                List.of(producto), List.of(venta(1, 10, producto, 29)), 7, HOY);
+
+        assertEquals(esperado, resultado.get(0).unidadesAPedir());
     }
 }
